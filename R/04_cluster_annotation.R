@@ -76,8 +76,9 @@ cluster_dotplot
 ggsave(
   "figures/14_cluster_marker_dotplot.png",
   cluster_dotplot,
-  width = 1000,
-  height = 400,
+  width = 10,
+  height = 4,
+  units = "in",
   dpi = 300
 )
 
