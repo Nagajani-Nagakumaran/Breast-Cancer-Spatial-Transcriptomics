@@ -1,0 +1,10 @@
+project:
+  type: default
+  execute-dir: project
+  output-dir: reports
+  render:
+    - visium_spatial/notebooks/*.qmd
+
+execute:
+  cache: false
+  freeze: false

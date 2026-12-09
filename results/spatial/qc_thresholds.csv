@@ -1,0 +1,4 @@
+"metric","threshold","direction","scale_for_mad","mad_multiplier"
+"counts",1656.03730540005,"Below","log10",3
+"features",1121.92111692446,"Below","log10",3
+"percent_mt",8.02246365123345,"Above","original",3

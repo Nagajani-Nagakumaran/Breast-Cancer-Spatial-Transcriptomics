@@ -1,0 +1,337 @@
+---
+title: "Spatial quality control of human breast cancer tissue"
+author: "Nagajani Nagakumaran"
+engine: knitr
+format:
+  html:
+    toc: true
+    code-fold: true
+    code-tools: true
+    fig-dpi: 150
+execute:
+  echo: true
+  warning: true
+  error: false
+---
+
+## Data and setup
+
+Spot-level quality control (QC) of a single invasive ductal carcinoma section from the [10x Genomics Visium breast cancer dataset](https://www.10xgenomics.com/datasets/human-breast-cancer-visium-fresh-frozen-whole-transcriptome-1-standard) (2022; Space Ranger 1.3.0; CC BY 4.0). Input dimensions and local checksums are recorded for reproducibility; checksums have not been verified against the provider.
+
+```{r}
+#| label: setup
+project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()),
+                              mustWork = TRUE)
+stopifnot(file.exists(file.path(project_root, "renv.lock")),
+          file.exists(file.path(project_root, "renv", "activate.R")))
+if (!requireNamespace("renv", quietly = TRUE)) {
+  source(file.path(project_root, "renv", "activate.R"))
+}
+renv::load(project = project_root)
+
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(ggplot2)
+  library(dplyr)
+  library(patchwork)
+})
+set.seed(42)
+
+# Reader-facing labels; internal variables and exported CSV schemas stay unchanged.
+metric_names <- c(counts = "UMI counts per spot",
+                  features = "Detected genes per spot",
+                  percent_mt = "Mitochondrial transcripts (%)")
+flag_names <- c(flag_low_counts = "Low UMI counts",
+                flag_low_features = "Low gene complexity",
+                flag_high_mt = "Elevated mitochondrial fraction",
+                flag_any = "Any QC flag")
+
+paths <- list(
+  input = file.path(project_root, "data/raw/Visium_Human_Breast_Cancer"),
+  processed = file.path(project_root, "data/processed/visium_v2"),
+  results = file.path(project_root, "results/spatial"),
+  main = file.path(project_root, "figures/main"),
+  supplementary = file.path(project_root, "figures/supplementary")
+)
+matrix_file <- "Visium_Human_Breast_Cancer_filtered_feature_bc_matrix.h5"
+stopifnot(file.exists(file.path(paths$input, matrix_file)),
+          dir.exists(file.path(paths$input, "spatial")))
+```
+
+### Input files
+
+```{r}
+#| label: provenance
+files <- sort(c(file.path(paths$input, matrix_file),
+                list.files(file.path(paths$input, "spatial"),
+                           recursive = TRUE, full.names = TRUE)))
+files <- files[!file.info(files)$isdir]
+manifest <- data.frame(
+  file = substring(files, nchar(paths$input) + 2L),
+  size_bytes = file.info(files)$size,
+  md5 = unname(tools::md5sum(files))
+)
+stopifnot(nrow(manifest) > 1L, !anyNA(manifest$md5))
+knitr::kable(manifest, col.names = c("Input file", "Size (bytes)", "MD5 checksum"))
+```
+
+## Data import
+
+```{r}
+#| label: import
+breast <- Load10X_Spatial(data.dir = paths$input, filename = matrix_file,
+                          assay = "Spatial", slice = "breast_cancer",
+                          filter.matrix = TRUE)
+stopifnot(ncol(breast) == 4898L, nrow(breast) == 36601L,
+          length(Images(breast)) == 1L,
+          !anyDuplicated(colnames(breast)), !anyDuplicated(rownames(breast)))
+counts <- LayerData(breast, assay = "Spatial", layer = "counts")
+stopifnot(identical(colnames(counts), colnames(breast)),
+          inherits(counts, "sparseMatrix"))
+# Independently verify metadata against the raw count matrix.
+stopifnot(all(is.finite(counts@x)), all(counts@x >= 0),
+          all(counts@x == floor(counts@x)),
+          all(Matrix::colSums(counts) == breast$nCount_Spatial),
+          all(Matrix::colSums(counts > 0) == breast$nFeature_Spatial))
+
+coords <- GetTissueCoordinates(breast[["breast_cancer"]])
+stopifnot(all(c("cell", "x", "y") %in% names(coords)),
+          !anyNA(coords$cell), !anyDuplicated(coords$cell),
+          setequal(coords$cell, colnames(breast)))
+rownames(coords) <- coords$cell
+coords <- coords[colnames(breast), c("x", "y"), drop = FALSE]
+stopifnot(identical(rownames(coords), colnames(breast)),
+          all(vapply(coords, is.numeric, logical(1))),
+          all(is.finite(as.matrix(coords))), !anyDuplicated(coords))
+
+knitr::kable(data.frame(spots = ncol(breast), genes = nrow(breast),
+                        sections = length(Images(breast))),
+             col.names = c("Spatial spots", "Gene features", "Tissue sections"))
+```
+
+## Quality control
+
+QC metrics were total UMI counts, detected genes and mitochondrial transcript percentage per spot.
+
+```{r}
+#| label: qc-metrics
+mt_genes <- grep("^MT-", rownames(breast), value = TRUE)
+stopifnot(length(mt_genes) > 0L)
+breast[["percent.mt"]] <- PercentageFeatureSet(breast, features = mt_genes,
+                                               assay = "Spatial")
+qc <- data.frame(spot = colnames(breast), x = coords$x, y = coords$y,
+                 counts = breast$nCount_Spatial,
+                 features = breast$nFeature_Spatial,
+                 percent_mt = breast$percent.mt)
+stopifnot(all(is.finite(as.matrix(qc[c("counts", "features", "percent_mt")]))),
+          all(qc$counts > 0), all(qc$features > 0),
+          all(qc$percent_mt >= 0 & qc$percent_mt <= 100))
+qc$log10_counts <- log10(qc$counts)
+qc$log10_features <- log10(qc$features)
+
+summarise_metric <- function(x) {
+  c(minimum = min(x), p01 = unname(quantile(x, .01)),
+    p05 = unname(quantile(x, .05)), median = median(x),
+    mean = mean(x), sd = sd(x), mad = mad(x),
+    p95 = unname(quantile(x, .95)), p99 = unname(quantile(x, .99)),
+    maximum = max(x))
+}
+metrics <- c("counts", "features", "percent_mt")
+qc_summary <- data.frame(metric = metrics,
+  t(vapply(qc[metrics], summarise_metric, numeric(10))), row.names = NULL)
+qc_summary_display <- qc_summary
+qc_summary_display$metric <- unname(metric_names[qc_summary_display$metric])
+knitr::kable(qc_summary_display, digits = 3,
+             col.names = c("Metric", "Minimum", "1st percentile", "5th percentile",
+                           "Median", "Mean", "SD", "MAD", "95th percentile",
+                           "99th percentile", "Maximum"))
+```
+
+### Outlier flags
+
+Spots were flagged below the median minus three scaled median absolute deviations (MADs) for log10 counts and gene complexity, or above the median plus three MADs for mitochondrial percentage (untransformed). The default R MAD scaling factor (1.4826) was used; flags are exploratory, not exclusion criteria.
+
+```{r}
+#| label: thresholds
+k <- 3
+stopifnot(all(vapply(qc[c("log10_counts", "log10_features", "percent_mt")],
+                     mad, numeric(1)) > 0))
+cut_count <- median(qc$log10_counts) - k * mad(qc$log10_counts)
+cut_feature <- median(qc$log10_features) - k * mad(qc$log10_features)
+cut_mt <- median(qc$percent_mt) + k * mad(qc$percent_mt)
+thresholds <- data.frame(metric = metrics,
+  threshold = c(10^cut_count, 10^cut_feature, cut_mt),
+  direction = c("Below", "Below", "Above"),
+  scale_for_mad = c("log10", "log10", "original"), mad_multiplier = k)
+qc$flag_low_counts <- qc$log10_counts < cut_count
+qc$flag_low_features <- qc$log10_features < cut_feature
+qc$flag_high_mt <- qc$percent_mt > cut_mt
+qc$flag_any <- with(qc, flag_low_counts | flag_low_features | flag_high_mt)
+qc$flag_n <- rowSums(qc[c("flag_low_counts", "flag_low_features", "flag_high_mt")])
+flags <- c("flag_low_counts", "flag_low_features", "flag_high_mt", "flag_any")
+flag_summary <- data.frame(criterion = flags, spots = unname(colSums(qc[flags])))
+flag_summary$percentage <- 100 * flag_summary$spots / nrow(qc)
+# Attach named metadata to preserve barcode alignment.
+flag_meta <- qc[c("spot", flags, "flag_n")]
+rownames(flag_meta) <- flag_meta$spot
+flag_meta$spot <- NULL
+flag_meta$qc_flag <- factor(ifelse(flag_meta$flag_any, "Flagged", "Unflagged"),
+                            levels = c("Unflagged", "Flagged"))
+breast <- AddMetaData(breast, metadata = flag_meta)
+thresholds_display <- thresholds
+thresholds_display$metric <- unname(metric_names[thresholds_display$metric])
+thresholds_display$scale_for_mad <- c("Log10", "Log10", "Original percentage")
+knitr::kable(thresholds_display, digits = 3,
+             col.names = c("Metric", "Threshold", "Flag when", "MAD scale", "MAD multiplier"))
+flag_summary_display <- flag_summary
+flag_summary_display$criterion <- unname(flag_names[flag_summary_display$criterion])
+knitr::kable(flag_summary_display, digits = 2,
+             col.names = c("QC criterion", "Spots", "Percentage (%)"),
+             caption = "QC flags may overlap; any QC flag is their union.")
+```
+
+## Spatial QC
+
+```{r}
+#| label: figure-qc
+#| message: false
+#| fig-width: 13
+#| fig-height: 9
+#| fig-cap: "Spot-level QC distributions and corresponding spatial maps. Dashed lines mark exploratory thresholds. Spatial colour scales are independent (k = thousands)."
+ink <- "#397A91"
+flag_colour <- "#B65A25"
+research_theme <- theme_classic(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 11),
+        axis.title = element_text(size = 10), legend.title = element_text(size = 9))
+hist_qc <- function(x, cutoff, xlab, title) {
+  ggplot(data.frame(value = x), aes(value)) +
+    geom_histogram(bins = 45, fill = ink, colour = "white", linewidth = .2) +
+    geom_vline(xintercept = cutoff, colour = flag_colour,
+               linetype = "dashed", linewidth = .7) +
+    labs(x = xlab, y = "Number of spots", title = title) + research_theme
+}
+metric_labels <- unname(metric_names[metrics])
+spatial_titles <- c("Spatial UMI abundance", "Spatial gene complexity",
+                    "Spatial mitochondrial fraction")
+legend_labels <- c("UMI counts", "Detected genes", "Mitochondrial transcripts (%)")
+legend_breaks <- list(c(10000, 30000, 50000), c(2000, 4000, 6000, 8000), c(5, 10))
+legend_ticks <- list(c("10k", "30k", "50k"), c("2k", "4k", "6k", "8k"), c("5", "10"))
+histograms <- list(
+  hist_qc(qc$log10_counts, cut_count, "UMI counts per spot (log10)", metric_labels[1]),
+  hist_qc(qc$log10_features, cut_feature, "Detected genes per spot (log10)", metric_labels[2]),
+  hist_qc(qc$percent_mt, cut_mt, "Mitochondrial transcripts (%)", metric_labels[3]))
+spatial <- SpatialFeaturePlot(breast,
+  features = c("nCount_Spatial", "nFeature_Spatial", "percent.mt"),
+  images = "breast_cancer", pt.size.factor = 1.6,
+  keep.scale = "feature", combine = FALSE)
+stopifnot(length(spatial) == 3L)
+for (i in seq_along(spatial)) {
+  spatial[[i]] <- spatial[[i]] +
+    scale_fill_viridis_c(option = "D", name = legend_labels[i],
+                         breaks = legend_breaks[[i]], labels = legend_ticks[[i]],
+                         guide = guide_colourbar(title.position = "top",
+                           title.hjust = 0.5, barwidth = grid::unit(36, "mm"),
+                           barheight = grid::unit(3, "mm"))) +
+    labs(title = spatial_titles[i], fill = legend_labels[i],
+         x = NULL, y = NULL) +
+    theme(plot.title = element_text(face = "bold", size = 11),
+          legend.position = "bottom", legend.title = element_text(size = 8),
+          legend.text = element_text(size = 8))
+}
+figure_qc <- wrap_plots(c(histograms, spatial), ncol = 3,
+                       heights = c(1, 1.5)) +
+  plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(face = "bold", size = 12))
+figure_qc
+```
+
+### QC correlations
+
+Spearman correlations are descriptive because neighbouring spots are not independent.
+
+```{r}
+#| label: correlations
+qc_cor <- cor(qc[metrics], method = "spearman")
+qc_cor_display <- qc_cor
+dimnames(qc_cor_display) <- list(unname(metric_names[rownames(qc_cor)]),
+                                 unname(metric_names[colnames(qc_cor)]))
+knitr::kable(qc_cor_display, digits = 3)
+```
+
+```{r}
+#| label: relationship
+#| fig-width: 7
+#| fig-height: 5
+#| fig-cap: "UMI counts and detected genes per spot. Dashed lines mark the low-count and low-complexity thresholds; colours include all three QC criteria."
+p_relationship <- ggplot(qc, aes(log10_counts, log10_features, colour = flag_any)) +
+  geom_point(alpha = .5, size = .9) +
+  geom_vline(xintercept = cut_count, linetype = "dashed") +
+  geom_hline(yintercept = cut_feature, linetype = "dashed") +
+  scale_colour_manual(values = c("FALSE" = ink, "TRUE" = flag_colour),
+                      breaks = c(FALSE, TRUE), labels = c("Unflagged", "Flagged")) +
+  labs(x = "UMI counts per spot (log10)",
+       y = "Detected genes per spot (log10)", colour = "QC status") +
+  research_theme
+p_relationship
+```
+
+```{r}
+#| label: spatial-flags
+#| fig-width: 7
+#| fig-height: 7
+#| fig-cap: "Spots meeting at least one QC flag; all spots are retained in the primary analysis."
+flag_plots <- SpatialDimPlot(breast, group.by = "qc_flag", images = "breast_cancer",
+                             cols = c("Unflagged" = ink, "Flagged" = flag_colour),
+                             pt.size.factor = 1.6, combine = FALSE)
+stopifnot(length(flag_plots) == 1L)
+p_flags <- flag_plots[[1]] +
+  labs(title = "Spatial distribution of QC flags", fill = "QC status",
+       x = NULL, y = NULL) +
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold", size = 11))
+p_flags
+```
+
+## Results and spot retention
+
+```{r}
+#| label: retention
+retention <- data.frame(category = c("Imported", "Flagged (union)",
+  "Primary retained", "Primary excluded", "Sensitivity candidate retained"),
+  spots = c(nrow(qc), sum(qc$flag_any), ncol(breast), 0L, sum(!qc$flag_any)))
+knitr::kable(retention, col.names = c("Retention category", "Spots"))
+```
+
+Median UMI counts and detected genes were `r format(median(qc$counts), big.mark = ",")` and `r format(median(qc$features), big.mark = ",")` per spot, respectively. Median mitochondrial expression was `r sprintf("%.2f", median(qc$percent_mt))`%. UMI counts and gene complexity were strongly correlated (Spearman rho = `r sprintf("%.3f", qc_cor["counts", "features"])`), while mitochondrial percentage was negatively correlated with both.
+
+At least one QC flag was assigned to `r sum(qc$flag_any)` spots (`r sprintf("%.1f", 100 * mean(qc$flag_any))`%). Flagged spots occur in localised regions, including the tissue periphery and internal areas. All `r format(ncol(breast), big.mark = ",")` spots are retained for the primary analysis because QC metrics alone cannot distinguish tissue composition from technical failure. A sensitivity analysis will exclude flagged spots (`r format(sum(!qc$flag_any), big.mark = ",")` remaining).
+
+The filtered matrix does not permit a comprehensive assessment of off-tissue background or ambient RNA. Spots may contain multiple cell types; this single section cannot support patient-level inference or establish BRCA1-associated effects.
+
+## Export
+
+```{r}
+#| label: export
+for (path in paths[names(paths) != "input"]) {
+  dir.create(path, recursive = TRUE, showWarnings = FALSE)
+}
+tables <- list(input_manifest = manifest, qc_spot_metrics = qc,
+               qc_summary = qc_summary, qc_thresholds = thresholds,
+               qc_flag_summary = flag_summary, qc_retention_summary = retention,
+               qc_correlations = data.frame(metric = rownames(qc_cor), qc_cor,
+                                            row.names = NULL))
+for (name in names(tables)) {
+  write.csv(tables[[name]], file.path(paths$results, paste0(name, ".csv")),
+            row.names = FALSE)
+}
+ggsave(file.path(paths$main, "figure_01_spatial_qc.png"), figure_qc,
+       width = 13, height = 9, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S01_qc_relationship.png"), p_relationship,
+       width = 7, height = 5, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S02_spatial_qc_flags.png"), p_flags,
+       width = 7, height = 7, units = "in", dpi = 300, bg = "white")
+saveRDS(breast, file.path(paths$processed, "01_visium_qc.rds"))
+writeLines(trimws(capture.output(sessionInfo()), which = "right"),
+           file.path(paths$results, "01_sessionInfo.txt"))
+```
+
