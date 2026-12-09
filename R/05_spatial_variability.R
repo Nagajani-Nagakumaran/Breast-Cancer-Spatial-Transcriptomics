@@ -48,13 +48,29 @@ head(genes_for_morans)
 # Identify spatially variable genes using Moran's I
 # ============================================================
 
-breast <- FindSpatiallyVariableFeatures(
-  breast,
-  assay = "SCT",
+coords <- GetTissueCoordinates(breast[["breast_cancer"]])
+
+stopifnot(
+  !anyDuplicated(coords$cell),
+  setequal(coords$cell, colnames(breast))
+)
+
+rownames(coords) <- coords$cell
+coords <- coords[colnames(breast), c("x", "y"), drop = FALSE]
+
+stopifnot(
+  identical(rownames(coords), colnames(breast)),
+  all(is.finite(as.matrix(coords))),
+  !anyDuplicated(coords)
+)
+
+breast[["SCT"]] <- FindSpatiallyVariableFeatures(
+  breast[["SCT"]],
   layer = "scale.data",
+  spatial.location = coords,
   features = genes_for_morans,
-  image = "breast_cancer",
   selection.method = "moransi",
+  nfeatures = 2000,
   verbose = TRUE
 )
 
@@ -120,21 +136,14 @@ write.csv(
 )
 
 # Keep spatially variable genes with a valid rank
-top50_morans <- morans_results[
-  morans_results$variable_flag == TRUE &
-    !is.na(morans_results$spatial_rank),
-  ,
-  drop = FALSE
-]
-
-# Order and keep the top 50
-top50_morans <- top50_morans[
-  order(top50_morans$spatial_rank),
-  ,
-  drop = FALSE
-]
-
-top50_morans <- head(top50_morans, 50)
+top50_morans <- morans_export |>
+  filter(
+    spatially_variable,
+    is.finite(MoransI_observed),
+    !is.na(spatial_rank)
+  ) |>
+  arrange(spatial_rank) |>
+  slice_head(n = 50)
 
 write.csv(
   top50_morans,
