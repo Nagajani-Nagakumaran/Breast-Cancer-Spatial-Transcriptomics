@@ -24,3 +24,5 @@ Thumbs.db
 pathology/qupath_project/data/
 
 results/morans_i_spatially_variable_genes.csv
+# Automatically generated R plots
+Rplots.pdf
