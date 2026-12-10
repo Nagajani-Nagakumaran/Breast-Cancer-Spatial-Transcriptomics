@@ -1,0 +1,328 @@
+---
+title: "Normalisation and spatial transcriptomic clustering"
+author: "Nagajani Nagakumaran"
+engine: knitr
+format:
+  html:
+    toc: true
+    code-fold: true
+    code-tools: true
+    fig-dpi: 150
+execute:
+  echo: true
+  warning: true
+  error: false
+---
+
+## Data and setup
+
+SCTransform, PCA and graph-based clustering were applied to the QC-annotated Visium data from Notebook 01. All tissue spots were retained. The primary clustering configuration follows the original analysis; parameter sensitivity is assessed separately.
+
+```{r}
+#| label: setup
+project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()),
+                              mustWork = TRUE)
+stopifnot(file.exists(file.path(project_root, "renv.lock")))
+if (!requireNamespace("renv", quietly = TRUE)) {
+  source(file.path(project_root, "renv", "activate.R"))
+}
+renv::load(project = project_root)
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(ggplot2)
+  library(dplyr)
+  library(patchwork)
+})
+
+paths <- list(processed = file.path(project_root, "data/processed/visium_v2"),
+              results = file.path(project_root, "results/spatial"),
+              main = file.path(project_root, "figures/main"),
+              supplementary = file.path(project_root, "figures/supplementary"))
+for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+input <- file.path(paths$processed, "01_visium_qc.rds")
+stopifnot(file.exists(input))
+breast <- readRDS(input)
+stopifnot(ncol(breast) == 4898L, nrow(breast) == 36601L,
+          identical(rownames(breast[[]]), colnames(breast)),
+          is.logical(breast$flag_any), !anyNA(breast$flag_any),
+          sum(breast$flag_any) == 578L,
+          all(is.finite(breast$percent.mt)))
+
+cfg <- list(hvg = 3000L, pcs = 50L, graph_pcs = 30L, k = 20L,
+            resolution = 0.5, sct_seed = 1448145L, pca_seed = 42L,
+            graph_seed = 1234L, umap_seed = 1234L)
+ink <- "#397A91"
+flag_colour <- "#B65A25"
+research_theme <- theme_classic(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 11),
+        axis.title = element_text(size = 10), legend.title = element_text(size = 9))
+```
+
+## Normalisation
+
+SCTransform v2 estimates depth-adjusted Pearson residuals using a regularised negative binomial model. The 3,000 highest-variance residual features are used for PCA. Mitochondrial percentage is not regressed out because it may reflect tissue biology as well as technical variation.
+
+```{r}
+#| label: sct
+#| message: false
+# Record estimation warnings rather than flooding the report with repeated messages.
+future::plan(future::sequential)
+glm_available <- requireNamespace("glmGamPoi", quietly = TRUE)
+sct_warnings <- character()
+breast <- withCallingHandlers(
+  SCTransform(breast, assay = "Spatial", new.assay.name = "SCT",
+              vst.flavor = "v2", variable.features.n = cfg$hvg,
+              return.only.var.genes = TRUE, seed.use = cfg$sct_seed,
+              verbose = FALSE),
+  warning = function(w) {
+    sct_warnings <<- c(sct_warnings, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  }
+)
+DefaultAssay(breast) <- "SCT"
+residuals <- LayerData(breast, assay = "SCT", layer = "scale.data")
+hvg <- VariableFeatures(breast)
+stopifnot(length(hvg) == cfg$hvg, !anyDuplicated(hvg),
+          all(hvg %in% rownames(residuals)),
+          identical(colnames(residuals), colnames(breast)),
+          all(is.finite(residuals)))
+
+warning_summary <- if (length(sct_warnings)) {
+  data.frame(message = names(sort(table(sct_warnings), decreasing = TRUE)),
+             events = as.integer(sort(table(sct_warnings), decreasing = TRUE)))
+} else data.frame(message = character(), events = integer())
+write.csv(warning_summary, file.path(paths$results, "02_sct_warnings.csv"), row.names = FALSE)
+writeLines(sct_warnings, file.path(paths$results, "02_sct_warning_log.txt"))
+normalisation <- data.frame(
+  metric = c("Spots", "SCT gene features", "Variable genes", "Non-finite residuals",
+             "Warning events", "glmGamPoi available"),
+  value = c(ncol(breast), nrow(breast[["SCT"]]), length(hvg),
+            sum(!is.finite(residuals)), length(sct_warnings), if (glm_available) "Yes" else "No"))
+knitr::kable(normalisation, col.names = c("Metric", "Value"))
+if (nrow(warning_summary)) knitr::kable(warning_summary, col.names = c("Estimation warning", "Events"))
+
+# Variance of stored residuals, after SCTransform centring and clipping.
+hvg_table <- data.frame(gene = hvg, rank = seq_along(hvg),
+                        residual_variance = matrixStats::rowVars(as.matrix(residuals[hvg, , drop = FALSE])))
+stopifnot(all(is.finite(hvg_table$residual_variance)))
+```
+
+Warning counts represent events, not numbers of failed genes. Finite residuals are necessary but do not establish successful model fitting for every gene. Estimator sensitivity remains to be evaluated.
+
+## Principal component analysis
+
+```{r}
+#| label: pca
+breast <- RunPCA(breast, assay = "SCT", features = hvg, npcs = cfg$pcs,
+                 seed.use = cfg$pca_seed, verbose = FALSE)
+pc <- Embeddings(breast, reduction = "pca")
+loadings <- Loadings(breast, reduction = "pca")
+stopifnot(ncol(pc) == cfg$pcs, identical(rownames(pc), colnames(breast)),
+          all(is.finite(pc)), all(is.finite(loadings)))
+
+# Use variance across all PCA input features, not just the 50 stored PCs.
+total_variance <- sum(matrixStats::rowVars(as.matrix(residuals[rownames(loadings), , drop = FALSE])))
+eigenvalues <- Stdev(breast, reduction = "pca")^2
+stopifnot(is.finite(total_variance), total_variance > 0,
+          all(is.finite(eigenvalues)), sum(eigenvalues) <= total_variance * 1.0001)
+pca_table <- data.frame(pc = seq_along(eigenvalues), eigenvalue = eigenvalues,
+                        variance_pct = 100 * eigenvalues / total_variance)
+pca_table$cumulative_pct <- cumsum(pca_table$variance_pct)
+knitr::kable(pca_table[c(1, 10, 20, 30, 50), c("pc", "variance_pct", "cumulative_pct")],
+             digits = 2, row.names = FALSE,
+             col.names = c("PC", "Variance (%)", "Cumulative variance (%)"))
+
+pca_loadings <- bind_rows(lapply(seq_len(ncol(loadings)), function(i) {
+  v <- loadings[, i]
+  ids <- c(head(order(v, decreasing = TRUE), 10), head(order(v), 10))
+  data.frame(pc = i, gene = rownames(loadings)[ids], loading = v[ids],
+             direction = rep(c("Positive", "Negative"), each = 10), rank = rep(1:10, 2),
+             row.names = NULL)
+}))
+knitr::kable(pca_loadings |> filter(pc <= 3, rank <= 3), digits = 3,
+             col.names = c("PC", "Gene", "Loading", "Direction", "Rank"))
+```
+
+### Associations with QC metrics
+
+Spearman correlations between PC scores and QC metrics are descriptive. PC signs are arbitrary, and correlations do not establish a technical origin for the corresponding variation.
+
+```{r}
+#| label: pca-diagnostics
+#| fig-width: 12
+#| fig-height: 4.5
+#| fig-cap: "PCA variance and QC associations. The dashed line marks the 30 PCs used for clustering. Correlations are descriptive."
+qc_metrics <- data.frame("UMI counts" = breast$nCount_Spatial,
+                         "Detected genes" = breast$nFeature_Spatial,
+                         "Mitochondrial transcripts (%)" = breast$percent.mt,
+                         check.names = FALSE)
+qc_cor <- cor(pc, qc_metrics, method = "spearman")
+stopifnot(all(is.finite(qc_cor)))
+pc_qc <- data.frame(pc = rep(seq_len(ncol(pc)), times = ncol(qc_metrics)),
+                    metric = rep(names(qc_metrics), each = ncol(pc)),
+                    rho = as.vector(qc_cor))
+
+p_scree <- ggplot(pca_table, aes(pc, variance_pct)) +
+  geom_line(colour = ink, linewidth = .6) + geom_point(colour = ink, size = 1.2) +
+  geom_vline(xintercept = cfg$graph_pcs, linetype = "dashed", colour = flag_colour) +
+  labs(title = "Variance explained", x = "Principal component", y = "Variance (%)") + research_theme
+p_qc <- ggplot(filter(pc_qc, pc <= cfg$graph_pcs), aes(pc, metric, fill = rho)) +
+  geom_tile() +
+  scale_fill_gradient2(low = "#B65A25", mid = "white", high = "#397A91",
+                       midpoint = 0, limits = c(-1, 1), name = "Spearman rho") +
+  scale_x_continuous(breaks = c(1, 5, 10, 15, 20, 25, 30)) +
+  labs(title = "Associations with QC metrics", x = "Principal component", y = NULL) +
+  theme_minimal(base_size = 10) + theme(panel.grid = element_blank(),
+    plot.title = element_text(face = "bold", size = 11), legend.position = "bottom")
+figure_pca <- (p_scree | p_qc) + plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(face = "bold", size = 12))
+figure_pca
+```
+
+## Graph-based clustering
+
+The first 30 PCs were used to construct a shared nearest-neighbour graph (k = 20). Louvain clustering (resolution 0.5) and UMAP follow the baseline configuration. Clusters are transcriptional groups, not cell-type assignments.
+
+```{r}
+#| label: clustering
+#| message: false
+set.seed(cfg$graph_seed)
+breast <- FindNeighbors(breast, reduction = "pca", dims = seq_len(cfg$graph_pcs),
+                        k.param = cfg$k, nn.method = "annoy", verbose = FALSE)
+breast <- FindClusters(breast, resolution = cfg$resolution, algorithm = 1,
+                       random.seed = cfg$graph_seed, verbose = FALSE)
+breast <- RunUMAP(breast, reduction = "pca", dims = seq_len(cfg$graph_pcs),
+                  umap.method = "uwot", metric = "cosine", seed.use = cfg$umap_seed,
+                  verbose = FALSE)
+stopifnot(ncol(breast) == 4898L, !anyNA(breast$seurat_clusters),
+          all(is.finite(Embeddings(breast, "umap"))),
+          identical(rownames(Embeddings(breast, "umap")), colnames(breast)))
+cluster_levels <- as.character(sort(as.integer(unique(as.character(breast$seurat_clusters)))))
+breast$seurat_clusters <- factor(as.character(breast$seurat_clusters), levels = cluster_levels)
+Idents(breast) <- "seurat_clusters"
+
+cluster_qc <- data.frame(spot = colnames(breast), cluster = breast$seurat_clusters,
+                         counts = breast$nCount_Spatial, features = breast$nFeature_Spatial,
+                         percent_mt = breast$percent.mt, flag_any = breast$flag_any)
+cluster_summary <- cluster_qc |> group_by(cluster) |>
+  summarise(spots = n(), median_counts = median(counts), median_features = median(features),
+            median_mt = median(percent_mt), flagged = sum(flag_any),
+            flagged_pct = 100 * mean(flag_any), .groups = "drop")
+stopifnot(sum(cluster_summary$spots) == ncol(breast), sum(cluster_summary$flagged) == 578L)
+knitr::kable(cluster_summary, digits = 2, col.names = c("Cluster", "Spots", "Median UMI counts",
+             "Median detected genes", "Median mitochondrial (%)", "Flagged", "Flagged (%)"))
+```
+
+```{r}
+#| label: cluster-figure
+#| fig-width: 12
+#| fig-height: 7
+#| fig-cap: "Transcriptional clusters in UMAP space (A) and mapped to the same tissue section (B). Colours identify the same clusters in both panels."
+cluster_colours <- setNames(grDevices::hcl.colors(length(cluster_levels), "Dark 3"), cluster_levels)
+umap <- as.data.frame(Embeddings(breast, "umap"))
+names(umap) <- c("umap1", "umap2")
+umap$cluster <- breast$seurat_clusters
+centres <- umap |> group_by(cluster) |> summarise(umap1 = median(umap1), umap2 = median(umap2), .groups = "drop")
+p_umap <- ggplot(umap, aes(umap1, umap2, colour = cluster)) +
+  geom_point(size = .8, alpha = .85) +
+  ggrepel::geom_label_repel(data = centres, aes(label = cluster), colour = "black",
+                           size = 3, fill = "white", seed = cfg$umap_seed,
+                           max.overlaps = Inf, show.legend = FALSE) +
+  scale_colour_manual(values = cluster_colours, guide = "none") + coord_equal() +
+  labs(title = "Transcriptional clusters", x = "UMAP 1", y = "UMAP 2") + research_theme
+p_spatial <- SpatialDimPlot(breast, images = "breast_cancer", group.by = "seurat_clusters",
+                            cols = cluster_colours, label = FALSE, pt.size.factor = 1.6,
+                            combine = FALSE)[[1]] +
+  labs(title = "Spatial distribution of clusters", fill = "Cluster") +
+  theme(plot.title = element_text(face = "bold", size = 11), legend.position = "bottom") +
+  guides(fill = guide_legend(nrow = 2, byrow = TRUE))
+figure_clusters <- (p_umap | p_spatial) + plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(face = "bold", size = 12))
+figure_clusters
+```
+
+```{r}
+#| label: cluster-qc-figure
+#| fig-width: 11
+#| fig-height: 4.5
+#| fig-cap: "Cluster sizes and proportions of QC-flagged spots. The dashed line indicates the overall flagged fraction (11.8%)."
+p_size <- ggplot(cluster_summary, aes(cluster, spots, fill = cluster)) +
+  geom_col(width = .8) + scale_fill_manual(values = cluster_colours, guide = "none") +
+  labs(title = "Cluster size", x = "Cluster", y = "Number of spots") + research_theme
+p_flags <- ggplot(cluster_summary, aes(cluster, flagged_pct, fill = cluster)) +
+  geom_col(width = .8) + scale_fill_manual(values = cluster_colours, guide = "none") +
+  geom_hline(yintercept = 100 * mean(cluster_qc$flag_any), linetype = "dashed", colour = "grey30") +
+  labs(title = "QC flags by cluster", x = "Cluster", y = "Flagged spots (%)") + research_theme
+figure_cluster_qc <- (p_size | p_flags) + plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(face = "bold", size = 12))
+figure_cluster_qc
+```
+
+## Baseline comparison
+
+Cluster agreement is evaluated using the adjusted Rand index (ARI), which is invariant to cluster numbering. The comparison is optional for fresh clones without the original processed object.
+
+```{r}
+#| label: baseline
+adjusted_rand <- function(a, b) {
+  tab <- table(a, b)
+  pair_sum <- function(x) sum(x * (x - 1) / 2)
+  index <- pair_sum(tab)
+  row_pairs <- pair_sum(rowSums(tab))
+  col_pairs <- pair_sum(colSums(tab))
+  expected <- row_pairs * col_pairs / choose(sum(tab), 2)
+  upper <- (row_pairs + col_pairs) / 2
+  if (upper == expected) return(if (index == upper) 1 else NA_real_)
+  (index - expected) / (upper - expected)
+}
+stopifnot(adjusted_rand(c(1, 1, 2, 2), c(2, 2, 1, 1)) == 1)
+baseline_file <- file.path(project_root, "data/processed/breast_visium_clustered.rds")
+baseline_comparison <- data.frame(status = "Baseline object unavailable", spots = ncol(breast),
+                                  baseline_clusters = NA_integer_, current_clusters = length(cluster_levels),
+                                  ari = NA_real_)
+if (file.exists(baseline_file)) {
+  old <- readRDS(baseline_file)
+  if (setequal(colnames(old), colnames(breast)) && !anyDuplicated(colnames(old)) &&
+      !anyNA(old$seurat_clusters)) {
+    old_labels <- setNames(as.character(old$seurat_clusters), colnames(old))[colnames(breast)]
+    baseline_comparison <- data.frame(status = "Barcode-aligned comparison", spots = ncol(breast),
+      baseline_clusters = length(unique(old_labels)), current_clusters = length(cluster_levels),
+      ari = adjusted_rand(old_labels, breast$seurat_clusters))
+    write.csv(as.data.frame.matrix(table(Baseline = old_labels, Current = breast$seurat_clusters)),
+              file.path(paths$results, "02_baseline_cluster_contingency.csv"))
+  } else baseline_comparison$status <- "Baseline barcode or label mismatch"
+  rm(old)
+}
+knitr::kable(baseline_comparison, digits = 4, col.names = c("Status", "Spots", "Baseline clusters", "Current clusters", "ARI"))
+```
+
+## Results
+
+The analysis retained `r format(ncol(breast), big.mark = ',')` spots and identified `r length(cluster_levels)` transcriptional clusters. The first 30 PCs explained `r round(pca_table$cumulative_pct[cfg$graph_pcs], 1)`% of the variance in the PCA input features. Cluster identities will be examined using marker expression and tissue localisation in subsequent notebooks. QC associations and cluster-level flag frequencies inform the planned sensitivity analysis; neither constitutes evidence of a purely technical cluster.
+
+## Export
+
+```{r}
+#| label: export
+#| message: false
+parameters <- data.frame(parameter = names(cfg), value = as.character(unlist(cfg)), row.names = NULL)
+parameters <- bind_rows(parameters, data.frame(parameter = c("sct_flavour", "glmGamPoi_available", "input_md5"),
+  value = c("v2", as.character(glm_available), unname(tools::md5sum(input)))))
+outputs <- list(parameters = parameters, normalisation = normalisation,
+                variable_genes = hvg_table, pca_variance = pca_table, pca_loadings = pca_loadings,
+                pca_qc_correlations = pc_qc, cluster_summary = cluster_summary,
+                spot_clusters = cluster_qc, baseline_comparison = baseline_comparison,
+                cluster_colours = data.frame(cluster = names(cluster_colours), colour = unname(cluster_colours)))
+for (name in names(outputs)) {
+  write.csv(outputs[[name]], file.path(paths$results, paste0("02_", name, ".csv")), row.names = FALSE)
+}
+ggsave(file.path(paths$main, "figure_02_spatial_clusters.png"), figure_clusters,
+       width = 12, height = 7, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S03_pca_diagnostics.png"), figure_pca,
+       width = 12, height = 4.5, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S04_cluster_qc.png"), figure_cluster_qc,
+       width = 11, height = 4.5, units = "in", dpi = 300, bg = "white")
+saveRDS(breast, file.path(paths$processed, "02_visium_clustered.rds"))
+writeLines(trimws(capture.output(sessionInfo()), which = "right"),
+           file.path(paths$results, "02_sessionInfo.txt"))
+```
