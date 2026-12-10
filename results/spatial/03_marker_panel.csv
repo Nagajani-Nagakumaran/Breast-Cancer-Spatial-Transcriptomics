@@ -1,0 +1,13 @@
+"programme","gene","available"
+"Epithelial","EPCAM",TRUE
+"Epithelial","KRT8",TRUE
+"Epithelial","KRT18",TRUE
+"Epithelial","KRT19",TRUE
+"Immune","PTPRC",TRUE
+"Immune","CD3D",TRUE
+"Immune","CD3E",TRUE
+"Immune","CD68",TRUE
+"Stromal","COL1A1",TRUE
+"Stromal","COL1A2",TRUE
+"Stromal","DCN",TRUE
+"Stromal","VIM",TRUE
