@@ -1,0 +1,13 @@
+"id","label","refit_rho","panel_mean_rho","refit_panel_complete"
+"epithelial","Epithelial / luminal",0.9885589354771,0.986554555403789,TRUE
+"tcell","T-cell associated",0.984699761344652,0.910739430005131,TRUE
+"myeloid","Myeloid associated",0.993009712410976,0.989589300916565,TRUE
+"fibroblast","Fibroblast / ECM",0.996772918905013,0.994903435794058,TRUE
+"endothelial","Endothelial",0.979974758741768,0.932421998477998,TRUE
+"proliferation","Proliferation",0.97888618256216,0.943446151166228,TRUE
+"basal","Basal associated",0.910685609232017,0.637573775040847,TRUE
+"secretory","Secretory associated",0.992758515546569,0.994170572958554,TRUE
+"adipocyte","Adipocyte associated",0.93910840029178,0.68276262468012,TRUE
+"hypoxia","Hypoxia associated",0.974912357301772,0.906342675748859,TRUE
+"matrix","Matrix remodelling",0.993257608371904,0.98588683988846,TRUE
+"lymphoid","Lymphoid chemokines",0.946574644244053,0.858203218026683,TRUE

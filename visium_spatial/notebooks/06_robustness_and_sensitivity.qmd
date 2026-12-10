@@ -1,0 +1,535 @@
+---
+title: "Robustness of spatial transcriptional programmes"
+author: "Nagajani Nagakumaran"
+engine: knitr
+format:
+  html:
+    toc: true
+    code-fold: true
+    code-tools: true
+    fig-dpi: 150
+execute:
+  echo: true
+  warning: true
+  error: false
+---
+
+## Data and setup
+
+Sensitivity analyses assessed clustering, QC filtering, normalisation and spatial programme organisation. The primary workflow and its outputs were left unchanged. The QC thresholds and marker panels were taken from Notebooks 01 and 04 without modification.
+
+```{r}
+#| label: setup
+project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
+stopifnot(file.exists(file.path(project_root, "renv.lock")))
+if (!requireNamespace("renv", quietly = TRUE)) source(file.path(project_root, "renv", "activate.R"))
+renv::load(project = project_root)
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(Matrix)
+  library(ggplot2)
+  library(dplyr)
+  library(patchwork)
+})
+future::plan(future::sequential)
+paths <- list(processed = file.path(project_root, "data/processed/visium_v2"),
+              results = file.path(project_root, "results/spatial"),
+              main = file.path(project_root, "figures/main"),
+              supplementary = file.path(project_root, "figures/supplementary"))
+for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+inputs <- c(qc = file.path(paths$processed, "01_visium_qc.rds"),
+            primary = file.path(paths$processed, "04_visium_programmes.rds"),
+            panels = file.path(paths$results, "04_panels.csv"),
+            coverage = file.path(paths$results, "04_panel_coverage.csv"),
+            spatial = file.path(paths$results, "05_selected_spatial.csv"),
+            global = file.path(paths$results, "05_global_moran.csv"),
+            graph = file.path(paths$results, "05_graph_summary.csv"),
+            normalisation = file.path(paths$results, "02_normalisation.csv"))
+stopifnot(all(file.exists(inputs)))
+cfg <- list(pcs = c(20L, 30L, 40L), resolutions = c(.3, .5, .8),
+            primary_pcs = 30L, primary_resolution = .5, k = 20L,
+            hvg = 3000L, pca_n = 50L, sct_seed = 1448145L,
+            pca_seed = 42L, graph_seed = 1234L, nbin = 24L, ctrl = 100L,
+            score_seed = 1L, radius_multiplier = 1.25, spline_df = 3L,
+            moran_block = 64L)
+primary <- readRDS(inputs[["primary"]])
+DefaultAssay(primary) <- "SCT"
+spots <- colnames(primary)
+meta <- primary[[]]
+stopifnot(length(spots) == 4898L, !anyDuplicated(spots), identical(rownames(meta), spots),
+          is.logical(meta$flag_any), !anyNA(meta$flag_any), sum(meta$flag_any) == 578L)
+retained <- spots[!meta$flag_any]
+stopifnot(length(retained) == 4320L)
+labels <- setNames(as.character(meta$seurat_clusters), spots)
+clusters <- as.character(sort(as.integer(unique(labels))))
+stopifnot(length(clusters) == 13L, !anyNA(labels))
+panel_table <- read.csv(inputs[["panels"]])
+coverage <- read.csv(inputs[["coverage"]])
+active <- coverage$id[coverage$eligible]
+stopifnot(length(active) == 12L, !anyDuplicated(active))
+panels <- setNames(lapply(active, function(id) panel_table$gene[panel_table$id == id & panel_table$available]), active)
+programme_labels <- setNames(coverage$label[match(active, coverage$id)], active)
+selected <- read.csv(inputs[["spatial"]])
+global <- read.csv(inputs[["global"]])
+old_graph <- read.csv(inputs[["graph"]])
+stopifnot(nrow(global) == 1000L, !anyDuplicated(global$gene), !anyDuplicated(selected$feature))
+base_theme <- theme_classic(base_size = 11) + theme(plot.title = element_text(face = "bold", size = 11))
+ink <- "#397A91"; orange <- "#B65A25"
+```
+
+## Clustering parameter sensitivity
+
+The existing SCT PCA was held fixed. Neighbour graphs were rebuilt for 20, 30 and 40 PCs, each at Louvain resolutions 0.3, 0.5 and 0.8 (k = 20). Agreement was evaluated by adjusted Rand index (ARI), which is invariant to cluster numbering. Cluster-specific Jaccard overlap uses the best matching alternative cluster; matches need not be one-to-one.
+
+```{r}
+#| label: clustering-grid
+#| message: false
+adjusted_rand <- function(a, b) {
+  stopifnot(length(a) == length(b), length(a) > 1L, !anyNA(a), !anyNA(b))
+  tab <- table(a, b)
+  pair_sum <- function(x) sum(x * (x - 1) / 2)
+  index <- pair_sum(tab)
+  r <- pair_sum(rowSums(tab)); c <- pair_sum(colSums(tab))
+  expected <- r * c / choose(sum(tab), 2)
+  upper <- (r + c) / 2
+  if (upper == expected) return(if (index == upper) 1 else NA_real_)
+  (index - expected) / (upper - expected)
+}
+stopifnot(adjusted_rand(c(1,1,2,2), c(2,2,1,1)) == 1,
+          abs(adjusted_rand(c(1,1,2,2), c(1,2,1,2)) + .5) < 1e-12)
+make_graph <- function(object, pcs) {
+  set.seed(cfg$graph_seed)
+  FindNeighbors(object, reduction = "pca", dims = seq_len(pcs), k.param = cfg$k,
+                nn.method = "annoy", verbose = FALSE)
+}
+cluster_graph <- function(object, resolution) {
+  FindClusters(object, resolution = resolution, algorithm = 1,
+               random.seed = cfg$graph_seed, verbose = FALSE)
+}
+get_labels <- function(object) setNames(as.character(object$seurat_clusters), colnames(object))
+compare_partition <- function(current, scenario, pcs, resolution) {
+  common <- names(current)
+  stopifnot(!anyDuplicated(common), all(common %in% spots), !anyNA(current))
+  data.frame(scenario = scenario, pcs = pcs, resolution = resolution,
+             spots = length(common), reference_clusters = length(unique(labels[common])),
+             clusters = length(unique(current)), ari = adjusted_rand(labels[common], current))
+}
+match_clusters <- function(current, scenario, pcs, resolution) {
+  tab <- table(reference = labels[names(current)], alternative = current)
+  j <- tab / (outer(rowSums(tab), colSums(tab), "+") - tab)
+  idx <- max.col(j, ties.method = "first")
+  data.frame(scenario = scenario, pcs = pcs, resolution = resolution,
+             reference_cluster = rownames(tab), best_cluster = colnames(tab)[idx],
+             reference_spots = as.integer(rowSums(tab)),
+             alternative_spots = as.integer(colSums(tab)[idx]),
+             shared = as.integer(tab[cbind(seq_len(nrow(tab)), idx)]),
+             jaccard = as.numeric(j[cbind(seq_len(nrow(j)), idx)]))
+}
+assignment <- function(current, scenario, pcs, resolution) {
+  data.frame(scenario = scenario, pcs = pcs, resolution = resolution,
+             barcode = names(current), cluster = unname(current),
+             reference_cluster = unname(labels[names(current)]))
+}
+grid_results <- grid_matches <- grid_assignments <- list()
+for (pcs in cfg$pcs) {
+  g <- make_graph(primary, pcs)
+  for (res in cfg$resolutions) {
+    fit <- cluster_graph(g, res)
+    lab <- get_labels(fit)
+    stopifnot(identical(names(lab), spots))
+    key <- paste(pcs, res, sep = "_")
+    grid_results[[key]] <- compare_partition(lab, "SCT parameter grid", pcs, res)
+    grid_matches[[key]] <- match_clusters(lab, "SCT parameter grid", pcs, res)
+    grid_assignments[[key]] <- assignment(lab, "SCT parameter grid", pcs, res)
+    rm(fit)
+  }
+  rm(g); invisible(gc())
+}
+grid_summary <- bind_rows(grid_results)
+reference_check <- filter(grid_summary, pcs == cfg$primary_pcs, resolution == cfg$primary_resolution)
+stopifnot(nrow(reference_check) == 1L, abs(reference_check$ari - 1) < 1e-10)
+knitr::kable(select(grid_summary, pcs, resolution, clusters, ari), digits = 3,
+             col.names = c("PCs", "Resolution", "Clusters", "ARI"))
+```
+
+## QC and normalisation sensitivity
+
+SCTransform was refitted on unflagged spots using the original settings. A separate all-spot workflow used log normalisation (scale factor 10,000), VST feature selection and scaling before PCA. Both used 30 PCs and resolution 0.5. The latter compares complete normalisation workflows, not just negative binomial estimators. The optional `glmGamPoi` estimator was absent during primary analysis; no package installation or environment change is performed here. See [Seurat's SCTransform documentation](https://satijalab.org/seurat/reference/sctransform).
+
+```{r}
+#| label: refit
+#| message: false
+# Extract small matrices before releasing the full scored object.
+expr <- LayerData(primary, assay = "SCT", layer = "data")
+candidate_genes <- selected$feature[selected$family == "Candidate gene"]
+stopifnot(length(candidate_genes) == 8L, all(candidate_genes %in% rownames(expr)),
+          all(paste0("module_", active, "_1") %in% names(meta)))
+C <- t(as.matrix(expr[candidate_genes, spots, drop = FALSE]))
+P <- as.matrix(meta[spots, paste0("module_", active, "_1"), drop = FALSE]); colnames(P) <- active
+panel_genes <- unique(unlist(panels, use.names = FALSE))
+stopifnot(all(panel_genes %in% rownames(expr)))
+# A background-free score on the same corrected expression is a scoring sensitivity check.
+P_mean <- vapply(panels, function(genes) colMeans(as.matrix(expr[genes, spots, drop = FALSE])), numeric(length(spots)))
+rownames(P_mean) <- spots
+residual <- LayerData(primary, assay = "SCT", layer = "scale.data")
+stopifnot(all(global$gene %in% rownames(residual)))
+X_fixed <- t(as.matrix(residual[global$gene, retained, drop = FALSE]))
+primary_hvg <- VariableFeatures(primary)
+coords <- GetTissueCoordinates(primary[["breast_cancer"]])
+stopifnot(all(c("x", "y", "cell") %in% names(coords)), !anyDuplicated(coords$cell), setequal(coords$cell, spots))
+rownames(coords) <- coords$cell
+xy <- as.matrix(coords[spots, c("x", "y"), drop = FALSE])
+stopifnot(all(is.finite(xy)), !anyDuplicated(as.data.frame(xy)))
+rm(primary, expr, residual); invisible(gc())
+raw <- readRDS(inputs[["qc"]])
+# Compare QC flags from both metadata tables in the same barcode order.
+raw_meta <- raw[[]]
+stopifnot(identical(colnames(raw), spots), identical(rownames(raw_meta), spots),
+          "flag_any" %in% names(raw_meta), is.logical(raw_meta$flag_any),
+          !anyNA(raw_meta$flag_any))
+raw_flags <- unname(raw_meta[spots, "flag_any", drop = TRUE])
+primary_flags <- unname(meta[spots, "flag_any", drop = TRUE])
+stopifnot(length(raw_flags) == length(spots), length(primary_flags) == length(spots))
+if (!identical(raw_flags, primary_flags)) {
+  stop(sprintf("QC flag mismatch for %d barcode-aligned spots.",
+               sum(raw_flags != primary_flags)))
+}
+stopifnot(sum(raw_flags) == 578L, identical(spots[!raw_flags], retained))
+rm(raw_meta, raw_flags, primary_flags)
+DefaultAssay(raw) <- "Spatial"
+was_glm <- read.csv(inputs[["normalisation"]], stringsAsFactors = FALSE)
+primary_glm <- tolower(was_glm$value[was_glm$metric == "glmGamPoi available"]) == "yes"
+current_glm <- requireNamespace("glmGamPoi", quietly = TRUE)
+stopifnot(length(primary_glm) == 1L, identical(primary_glm, current_glm))
+filtered <- subset(raw, cells = retained)
+stopifnot(identical(colnames(filtered), retained))
+sct_warnings <- character()
+filtered <- withCallingHandlers(
+  SCTransform(filtered, assay = "Spatial", new.assay.name = "SCT", vst.flavor = "v2",
+              variable.features.n = cfg$hvg, return.only.var.genes = TRUE,
+              seed.use = cfg$sct_seed, verbose = FALSE),
+  warning = function(w) {sct_warnings <<- c(sct_warnings, conditionMessage(w)); invokeRestart("muffleWarning")})
+DefaultAssay(filtered) <- "SCT"
+filt_hvg <- VariableFeatures(filtered)
+filt_resid <- LayerData(filtered, assay = "SCT", layer = "scale.data")
+stopifnot(length(filt_hvg) == cfg$hvg, all(is.finite(filt_resid)), identical(colnames(filt_resid), retained))
+common_genes <- intersect(global$gene, rownames(filt_resid))
+stopifnot(length(common_genes) >= 50L)
+X_refit <- t(as.matrix(filt_resid[common_genes, retained, drop = FALSE]))
+filtered <- RunPCA(filtered, assay = "SCT", features = filt_hvg, npcs = cfg$pca_n,
+                   seed.use = cfg$pca_seed, verbose = FALSE)
+filtered <- cluster_graph(make_graph(filtered, cfg$primary_pcs), cfg$primary_resolution)
+filt_lab <- get_labels(filtered)
+stopifnot(identical(names(filt_lab), retained))
+filter_result <- compare_partition(filt_lab, "QC-filtered SCT", cfg$primary_pcs, cfg$primary_resolution)
+filt_expr <- LayerData(filtered, assay = "SCT", layer = "data")
+# Refit scores only for unchanged gene panels; use the refitted SCT background.
+refit_coverage <- data.frame(id = active, requested = lengths(panels),
+                             available = vapply(panels, function(g) sum(g %in% rownames(filt_expr)), integer(1)))
+refit_coverage$eligible <- refit_coverage$requested == refit_coverage$available
+P_refit <- matrix(NA_real_, length(retained), length(active), dimnames = list(retained, active))
+for (id in refit_coverage$id[refit_coverage$eligible]) {
+  filtered <- AddModuleScore(filtered, features = list(panels[[id]]), pool = rownames(filt_expr),
+                             assay = "SCT", slot = "data", nbin = cfg$nbin, ctrl = cfg$ctrl,
+                             seed = cfg$score_seed, name = "sensitivity_score_", search = FALSE)
+  P_refit[, id] <- filtered[[]][["sensitivity_score_1"]]
+  filtered[["sensitivity_score_1"]] <- NULL
+}
+stopifnot(all(is.finite(P_refit[, refit_coverage$eligible, drop = FALSE])))
+refit_coverage$label <- unname(programme_labels[refit_coverage$id])
+rm(filtered, filt_expr, filt_resid); invisible(gc())
+lognorm <- NormalizeData(raw, assay = "Spatial", normalization.method = "LogNormalize", scale.factor = 10000, verbose = FALSE)
+rm(raw); invisible(gc())
+lognorm <- FindVariableFeatures(lognorm, assay = "Spatial", selection.method = "vst", nfeatures = cfg$hvg, verbose = FALSE)
+log_hvg <- VariableFeatures(lognorm)
+stopifnot(length(log_hvg) == cfg$hvg)
+lognorm <- ScaleData(lognorm, assay = "Spatial", features = log_hvg, verbose = FALSE)
+lognorm <- RunPCA(lognorm, assay = "Spatial", features = log_hvg, npcs = cfg$pca_n, seed.use = cfg$pca_seed, verbose = FALSE)
+lognorm <- cluster_graph(make_graph(lognorm, cfg$primary_pcs), cfg$primary_resolution)
+log_lab <- get_labels(lognorm)
+stopifnot(identical(names(log_lab), spots))
+log_result <- compare_partition(log_lab, "Log-normalised", cfg$primary_pcs, cfg$primary_resolution)
+rm(lognorm); invisible(gc())
+normalisation <- bind_rows(filter_result, log_result) |>
+  mutate(hvg_overlap = c(length(intersect(primary_hvg, filt_hvg)), length(intersect(primary_hvg, log_hvg))),
+         reference_hvg = length(primary_hvg), alternative_hvg = c(length(filt_hvg), length(log_hvg)))
+warning_counts <- sort(table(sct_warnings), decreasing = TRUE)
+warning_summary <- if (length(warning_counts)) {
+  data.frame(message = names(warning_counts), events = as.integer(warning_counts))
+} else data.frame(message = character(), events = integer())
+knitr::kable(normalisation, digits = 3)
+if (nrow(warning_summary)) knitr::kable(warning_summary)
+```
+
+```{r}
+#| label: clustering-figure
+#| fig-width: 11
+#| fig-height: 5
+#| fig-cap: "A, ARI against the primary clustering on the full tissue. B, best-match Jaccard overlaps for the two alternative workflows, calculated on the spots included in each comparison. C, original cluster retention under QC filtering."
+match_refit <- bind_rows(match_clusters(filt_lab, "QC-filtered SCT", 30L, .5),
+                         match_clusters(log_lab, "Log-normalised", 30L, .5))
+retention <- data.frame(cluster = labels, flagged = meta$flag_any) |> group_by(cluster) |>
+  summarise(total = n(), retained = sum(!flagged), retained_pct = 100 * mean(!flagged), .groups = "drop")
+retention$cluster <- factor(retention$cluster, levels = clusters)
+match_refit$reference_cluster <- factor(match_refit$reference_cluster, levels = clusters)
+p_grid <- ggplot(grid_summary, aes(factor(resolution), factor(pcs), fill = ari)) +
+  geom_tile(colour = "white") + geom_text(aes(label = sprintf("%.2f\n(%d)", ari, clusters)), size = 3) +
+  scale_fill_gradient2(low = orange, mid = "white", high = ink, limits = c(-1, 1), name = "ARI") +
+  labs(title = "Clustering stability", x = "Resolution", y = "Principal components") +
+  theme_minimal(base_size = 10) + theme(panel.grid = element_blank(), legend.position = "bottom", plot.title = element_text(face = "bold"))
+p_match <- ggplot(match_refit, aes(scenario, reference_cluster, fill = jaccard)) +
+  geom_tile(colour = "white") + geom_text(aes(label = sprintf("%.2f", jaccard)), size = 2.6) +
+  scale_y_discrete(limits = rev(clusters)) + scale_fill_gradient(low = "white", high = ink, limits = c(0, 1), name = "Jaccard") +
+  labs(title = "Cluster correspondence", x = NULL, y = "Primary cluster") +
+  theme_minimal(base_size = 10) + theme(panel.grid = element_blank(), axis.text.x = element_text(angle = 20, hjust = 1), legend.position = "bottom", plot.title = element_text(face = "bold"))
+p_ret <- ggplot(retention, aes(retained_pct, cluster)) + geom_col(fill = ink, width = .72) +
+  geom_vline(xintercept = 100 * length(retained) / length(spots), linetype = "dashed", colour = orange) +
+  scale_y_discrete(limits = rev(clusters)) + scale_x_continuous(limits = c(0, 100)) +
+  labs(title = "QC retention", x = "Retained spots (%)", y = "Primary cluster") + base_theme
+figure_stability <- (p_grid | p_match | p_ret) + plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold"))
+figure_stability
+```
+
+## Programme sensitivity
+
+Programme rankings were compared among retained spots using fixed primary scores, refitted SCT module scores and a background-free mean of the same panel's SCT log-corrected expression. Cluster summaries retain the original cluster labels to avoid conflating score changes with reclustering. Scores are standardised separately within each scoring method and spot set; rank correlations measure agreement rather than absolute score equivalence.
+
+```{r}
+#| label: programme-sensitivity
+safe_cor <- function(x, y) {
+  keep <- is.finite(x) & is.finite(y)
+  if (sum(keep) < 3L || length(unique(x[keep])) < 2L || length(unique(y[keep])) < 2L) return(NA_real_)
+  cor(x[keep], y[keep], method = "spearman")
+}
+score_sets <- list("Primary all spots" = P, "Primary retained spots" = P[retained, , drop = FALSE],
+                   "Refitted SCT" = P_refit, "Panel mean" = P_mean[retained, , drop = FALSE])
+programme_stability <- bind_rows(lapply(active, function(id) {
+  x <- P[retained, id]
+  data.frame(id = id, label = programme_labels[[id]],
+             refit_rho = safe_cor(x, P_refit[, id]), panel_mean_rho = safe_cor(x, P_mean[retained, id]),
+             refit_panel_complete = refit_coverage$eligible[match(id, refit_coverage$id)])
+}))
+score_profiles <- bind_rows(lapply(names(score_sets), function(method) {
+  S <- score_sets[[method]]
+  bind_rows(lapply(active, function(id) {
+    v <- S[, id]; names(v) <- rownames(S)
+    valid <- all(is.finite(v)) && sd(v) > 0
+    z <- if (valid) as.numeric(scale(v)) else rep(NA_real_, length(v))
+    data.frame(cluster = labels[names(v)], z = z) |> group_by(cluster) |>
+      summarise(spots = n(), median_z = median(z), mean_z = mean(z), .groups = "drop") |>
+      mutate(method = .env$method, id = .env$id,
+             label = .env$programme_labels[[.env$id]])
+  }))
+}))
+profile_peaks <- bind_rows(lapply(c("median_z", "mean_z"), function(stat) {
+  score_profiles |> filter(is.finite(.data[[stat]])) |> group_by(method, id, label) |>
+    arrange(desc(.data[[stat]]), as.integer(cluster), .by_group = TRUE) |> slice_head(n = 1) |>
+    ungroup() |> transmute(method, id, label, statistic = stat, peak_cluster = cluster, peak_z = .data[[stat]])
+}))
+knitr::kable(select(programme_stability, label, refit_rho, panel_mean_rho, refit_panel_complete), digits = 3)
+```
+
+```{r}
+#| label: programme-figure
+#| fig-width: 12
+#| fig-height: 8
+#| fig-cap: "A, spot-level agreement between scoring methods on the retained spots. B, median programme z-scores within original clusters, standardised within each scoring method and spot set. Grey tiles denote unavailable scores."
+score_agreement <- bind_rows(transmute(programme_stability, label, method = "Refitted SCT", rho = refit_rho),
+                             transmute(programme_stability, label, method = "Panel mean", rho = panel_mean_rho))
+score_agreement$label <- factor(score_agreement$label, levels = rev(unname(programme_labels)))
+p_agree <- ggplot(score_agreement, aes(rho, label, colour = method, shape = method)) +
+  geom_vline(xintercept = 0, colour = "grey65", linetype = "dashed") +
+  geom_point(size = 2.4, position = position_dodge(width = .45), na.rm = TRUE) +
+  scale_colour_manual(values = c("Refitted SCT" = ink, "Panel mean" = orange)) +
+  scale_x_continuous(limits = c(-1, 1)) +
+  labs(title = "Spot-level score agreement", x = "Spearman rho", y = NULL, colour = NULL, shape = NULL) +
+  base_theme + theme(legend.position = "bottom")
+score_profiles$label <- factor(score_profiles$label, levels = rev(unname(programme_labels)))
+score_profiles$cluster <- factor(score_profiles$cluster, levels = clusters)
+score_profiles$method <- factor(score_profiles$method, levels = names(score_sets))
+p_profiles <- ggplot(score_profiles, aes(cluster, label, fill = median_z)) +
+  geom_tile(colour = "white", linewidth = .2) + facet_wrap(~method, ncol = 2) +
+  scale_fill_gradient2(low = ink, mid = "white", high = orange, limits = c(-2.5, 2.5),
+                       oob = scales::squish, na.value = "grey80", name = "Median z-score") +
+  labs(title = "Programme profiles", x = "Primary cluster", y = NULL) +
+  theme_minimal(base_size = 9) + theme(panel.grid = element_blank(), legend.position = "bottom", plot.title = element_text(face = "bold"))
+figure_programmes <- (p_agree | p_profiles) + plot_layout(widths = c(1, 2.2)) +
+  plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold"))
+figure_programmes
+```
+
+## Spatial sensitivity
+
+Immediate-neighbour graphs use the original radius, with edges restricted to retained spots for filtered analyses. Two descriptive adjustments regress expression or score on natural splines of mitochondrial percentage and either log UMI counts or log detected genes. These residuals are not causal estimates; QC adjustment may remove biological signal. No new significance tests are performed on the residualised or filtered statistics.
+
+```{r}
+#| label: spatial-sensitivity
+moran_matrix <- function(values, weights, block_size = cfg$moran_block) {
+  stopifnot(nrow(values) == nrow(weights), nrow(weights) == ncol(weights), all(is.finite(values)))
+  if (!is.null(rownames(weights))) stopifnot(identical(rownames(values), rownames(weights)))
+  Z <- sweep(values, 2, colMeans(values), "-")
+  ss <- colSums(Z^2)
+  result <- rep(NA_real_, ncol(Z))
+  valid <- which(is.finite(ss) & ss > 0)
+  if (length(valid)) for (start in seq.int(1L, length(valid), by = block_size)) {
+    ix <- valid[start:min(start + block_size - 1L, length(valid))]
+    b <- Z[, ix, drop = FALSE]
+    result[ix] <- nrow(Z) / sum(weights) * colSums(b * as.matrix(weights %*% b)) / ss[ix]
+  }
+  setNames(result, colnames(values))
+}
+D <- as.matrix(dist(xy)); diag(D) <- Inf
+radius <- cfg$radius_multiplier * median(apply(D, 1, min))
+stopifnot(abs(radius - old_graph$local_radius) < 1e-7)
+e <- which(D <= radius, arr.ind = TRUE)
+A <- Matrix::sparseMatrix(i = e[,1], j = e[,2], x = 1, dims = c(length(spots), length(spots)), dimnames = list(spots, spots))
+stopifnot(Matrix::isSymmetric(A), nrow(e)/2 == old_graph$undirected_edges)
+# Retain the original radius and recompute row weights after filtering.
+A_sub <- A[retained, retained, drop = FALSE]
+row_weights <- function(a) {
+  d <- Matrix::rowSums(a)
+  w <- Matrix::Diagonal(x = 1 / pmax(d, 1)) %*% a
+  dimnames(w) <- dimnames(a)
+  stopifnot(sum(w) > 0, max(abs(Matrix::rowSums(w) - as.numeric(d > 0))) < 1e-10)
+  w
+}
+L <- row_weights(A); L_sub <- row_weights(A_sub)
+graph_summary <- bind_rows(lapply(list("All spots" = A, "Retained spots" = A_sub), function(a) {
+  d <- Matrix::rowSums(a)
+  data.frame(spots = nrow(a), edges = sum(d)/2, isolates = sum(d == 0), median_degree = median(d), radius = radius)
+}), .id = "spot_set")
+Y <- cbind(C, P)
+stopifnot(identical(rownames(Y), spots), all(is.finite(Y)))
+qc_residuals <- function(y, depth_metric) {
+  m <- meta[rownames(y), , drop = FALSE]
+  depth <- log1p(m[[depth_metric]])
+  mt <- m$percent.mt
+  design <- cbind(intercept = 1, splines::ns(depth, df = cfg$spline_df), splines::ns(mt, df = cfg$spline_df))
+  fit <- qr(design)
+  stopifnot(fit$rank == ncol(design))
+  ans <- qr.resid(fit, y); dimnames(ans) <- dimnames(y)
+  ans
+}
+Y_sub <- Y[retained, , drop = FALSE]
+I_all <- moran_matrix(Y, L)
+stopifnot(max(abs(I_all - selected$local_i[match(names(I_all), selected$feature)])) < 1e-8)
+I_sub <- moran_matrix(Y_sub, L_sub)
+I_qc <- moran_matrix(qc_residuals(Y, "nCount_Spatial"), L)
+I_qc_genes <- moran_matrix(qc_residuals(Y, "nFeature_Spatial"), L)
+I_sub_qc <- moran_matrix(qc_residuals(Y_sub, "nCount_Spatial"), L_sub)
+valid_refit <- active[refit_coverage$eligible]
+I_refit <- setNames(rep(NA_real_, length(active)), active)
+if (length(valid_refit)) I_refit[valid_refit] <- moran_matrix(P_refit[, valid_refit, drop = FALSE], L_sub)
+I_mean <- moran_matrix(P_mean[retained, , drop = FALSE], L_sub)
+spatial_sensitivity <- data.frame(feature = names(I_all),
+  label = selected$label[match(names(I_all), selected$feature)],
+  family = selected$family[match(names(I_all), selected$feature)],
+  primary_i = unname(I_all), retained_i = unname(I_sub), qc_umi_i = unname(I_qc),
+  qc_genes_i = unname(I_qc_genes), retained_qc_i = unname(I_sub_qc),
+  refit_i = unname(I_refit[names(I_all)]), panel_mean_i = unname(I_mean[names(I_all)]))
+knitr::kable(spatial_sensitivity |> select(label, primary_i, retained_i, qc_umi_i, qc_genes_i, retained_qc_i, refit_i), digits = 3)
+```
+
+### Spatial gene ranking after filtering
+
+The original 1,000-gene residual screen was recalculated on retained spots using row-standardised inverse-squared distances. A second comparison uses refitted SCT residuals for genes shared with the original screen. Rankings and top-50 overlap are evaluated only within the corresponding common gene set; missing refit genes are reported, not treated as zero.
+
+```{r}
+#| label: ranking-sensitivity
+D_sub <- D[retained, retained, drop = FALSE]
+rm(D); invisible(gc())
+W_sub <- 1 / D_sub^2; rm(D_sub)
+W_sub <- W_sub / rowSums(W_sub)
+stopifnot(max(abs(rowSums(W_sub) - 1)) < 1e-10)
+I_fixed_gene <- moran_matrix(X_fixed, W_sub)
+I_refit_gene <- moran_matrix(X_refit, W_sub)
+rm(W_sub, X_fixed, X_refit); invisible(gc())
+rank_results <- data.frame(gene = global$gene, primary_i = global$moran_i,
+                           retained_i = unname(I_fixed_gene[global$gene]),
+                           refit_i = unname(I_refit_gene[global$gene]))
+rank_compare <- function(alternative, method) {
+  ok <- is.finite(rank_results$primary_i) & is.finite(alternative)
+  x <- rank_results$primary_i[ok]; y <- alternative[ok]; g <- rank_results$gene[ok]
+  k <- min(50L, length(g))
+  stopifnot(k > 0L)
+  top_x <- g[head(order(-x, g), k)]; top_y <- g[head(order(-y, g), k)]
+  data.frame(method = method, original_genes = nrow(rank_results), compared_genes = length(g),
+             rank_rho = safe_cor(x, y), top_k = k, top_overlap = length(intersect(top_x, top_y)),
+             median_abs_i_change = median(abs(x - y)))
+}
+rank_summary <- bind_rows(rank_compare(rank_results$retained_i, "Fixed SCT; filtered"),
+                          rank_compare(rank_results$refit_i, "Refitted SCT; filtered"))
+knitr::kable(rank_summary, digits = 3)
+```
+
+```{r}
+#| label: spatial-figure
+#| fig-width: 11
+#| fig-height: 8
+#| fig-cap: "Neighbour-based global Moran's I before and after filtering or QC adjustment (A); refitted scores and background-free panel means on retained spots (B). Missing refit scores are omitted. All comparisons are descriptive."
+long_i <- bind_rows(transmute(spatial_sensitivity, label, family, method = "Primary", i = primary_i),
+                    transmute(spatial_sensitivity, label, family, method = "Retained", i = retained_i),
+                    transmute(spatial_sensitivity, label, family, method = "QC-adjusted (UMIs)", i = qc_umi_i),
+                    transmute(spatial_sensitivity, label, family, method = "QC-adjusted (genes)", i = qc_genes_i),
+                    transmute(spatial_sensitivity, label, family, method = "Retained + QC adjustment", i = retained_qc_i))
+long_i$label <- factor(long_i$label, levels = rev(spatial_sensitivity$label))
+long_i$method <- factor(long_i$method, levels = c("Primary", "Retained", "QC-adjusted (UMIs)", "QC-adjusted (genes)", "Retained + QC adjustment"))
+p_i <- ggplot(long_i, aes(i, label, colour = method, shape = method)) +
+  geom_vline(xintercept = 0, colour = "grey65", linetype = "dashed") + geom_point(size = 2, na.rm = TRUE) +
+  facet_grid(family ~ ., scales = "free_y", space = "free_y") +
+  scale_colour_manual(values = c("Primary" = ink, "Retained" = orange, "QC-adjusted (UMIs)" = "#7461A5", "QC-adjusted (genes)" = "#48834F", "Retained + QC adjustment" = "#555555")) +
+  labs(title = "Filtering and QC adjustment", x = "Moran's I", y = NULL, colour = NULL, shape = NULL) +
+  base_theme + theme(legend.position = "bottom", strip.background = element_blank()) + guides(colour = guide_legend(nrow = 3), shape = guide_legend(nrow = 3))
+refit_i_long <- bind_rows(transmute(filter(spatial_sensitivity, family == "Programme"), label, method = "Fixed scores", i = retained_i),
+                          transmute(filter(spatial_sensitivity, family == "Programme"), label, method = "Refitted SCT", i = refit_i),
+                          transmute(filter(spatial_sensitivity, family == "Programme"), label, method = "Panel mean", i = panel_mean_i))
+refit_i_long$label <- factor(refit_i_long$label, levels = rev(unname(programme_labels)))
+p_refit_i <- ggplot(refit_i_long, aes(i, label, colour = method, shape = method)) +
+  geom_vline(xintercept = 0, colour = "grey65", linetype = "dashed") + geom_point(size = 2.2, na.rm = TRUE) +
+  scale_colour_manual(values = c("Fixed scores" = ink, "Refitted SCT" = orange, "Panel mean" = "#7461A5")) +
+  labs(title = "Scoring sensitivity", x = "Moran's I", y = NULL, colour = NULL, shape = NULL) + base_theme + theme(legend.position = "bottom")
+figure_spatial <- (p_i | p_refit_i) + plot_layout(widths = c(1.25, 1)) + plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold"))
+figure_spatial
+```
+
+## Results and limitations
+
+```{r}
+#| label: summary
+summary_table <- data.frame(primary_spots = length(spots), retained_spots = length(retained),
+  grid_min_ari = min(grid_summary$ari), grid_max_ari = max(grid_summary$ari),
+  filtered_ari = filter_result$ari, lognormalised_ari = log_result$ari,
+  refit_panels = sum(refit_coverage$eligible), filtered_sct_warning_events = length(sct_warnings),
+  fixed_gene_rank_rho = rank_summary$rank_rho[1], refit_gene_rank_rho = rank_summary$rank_rho[2],
+  filtered_isolates = graph_summary$isolates[graph_summary$spot_set == "Retained spots"])
+knitr::kable(summary_table, digits = 3)
+key <- spatial_sensitivity |> filter(feature %in% c("fibroblast", "matrix", "hypoxia", "lymphoid", "adipocyte", "basal"))
+knitr::kable(select(key, label, primary_i, retained_i, qc_umi_i, retained_qc_i, refit_i), digits = 3)
+```
+
+Filtering retained `r length(retained)` spots. Agreement with the primary partition was ARI = `r sprintf('%.3f', filter_result$ari)` after SCT refitting and `r sprintf('%.3f', log_result$ari)` for the log-normalised workflow. Fixed-score filtering, score refitting and QC residualisation address different sources of sensitivity; concordance across them supports robustness within this section, not independent replication. The QC covariates are themselves spatially structured and may reflect tissue composition. Alternative SCTransform estimators, full differential-expression retesting and patient-level generalisation are not assessed here. The primary results remain the reference analysis.
+
+## Export
+
+```{r}
+#| label: export
+parameters <- data.frame(parameter = c(names(cfg), "glmGamPoi_available", "qc_filter", "normalisation_alternative", "spatial_adjustment"),
+  value = c(vapply(cfg, function(x) paste(x, collapse = ","), character(1)), as.character(current_glm),
+            "Exclude any Notebook 01 flag; refit SCT", "LogNormalize; VST; ScaleData", "Natural splines; descriptive residuals"))
+input_hashes <- data.frame(input = names(inputs), md5 = unname(tools::md5sum(inputs)))
+outputs <- list(summary = summary_table, parameters = parameters, input_hashes = input_hashes,
+  clustering_grid = grid_summary, normalisation_comparison = normalisation,
+  cluster_matches = bind_rows(bind_rows(grid_matches), match_refit),
+  spot_assignments = bind_rows(bind_rows(grid_assignments), assignment(filt_lab, "QC-filtered SCT", 30L, .5), assignment(log_lab, "Log-normalised", 30L, .5)),
+  cluster_retention = retention, sct_warnings = warning_summary,
+  programme_coverage = refit_coverage, programme_stability = programme_stability,
+  programme_profiles = score_profiles, programme_peaks = profile_peaks,
+  graph_summary = graph_summary, spatial_sensitivity = spatial_sensitivity,
+  gene_rank_summary = rank_summary, gene_rank_comparison = rank_results)
+for (name in names(outputs)) write.csv(outputs[[name]], file.path(paths$results, paste0("06_", name, ".csv")), row.names = FALSE)
+writeLines(sct_warnings, file.path(paths$results, "06_sct_warning_log.txt"))
+writeLines(trimws(capture.output(sessionInfo()), which = "right"), file.path(paths$results, "06_sessionInfo.txt"))
+ggsave(file.path(paths$main, "figure_06_clustering_robustness.png"), figure_stability, width = 11, height = 5, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S13_programme_robustness.png"), figure_programmes, width = 12, height = 8, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S14_spatial_robustness.png"), figure_spatial, width = 11, height = 8, units = "in", dpi = 300, bg = "white")
+```

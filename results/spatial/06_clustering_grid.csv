@@ -1,0 +1,10 @@
+"scenario","pcs","resolution","spots","reference_clusters","clusters","ari"
+"SCT parameter grid",20,0.3,4898,13,8,0.75804663914929
+"SCT parameter grid",20,0.5,4898,13,13,0.85226189827856
+"SCT parameter grid",20,0.8,4898,13,17,0.637622457557711
+"SCT parameter grid",30,0.3,4898,13,8,0.788813793693793
+"SCT parameter grid",30,0.5,4898,13,13,1
+"SCT parameter grid",30,0.8,4898,13,18,0.642728359512827
+"SCT parameter grid",40,0.3,4898,13,10,0.730789175945653
+"SCT parameter grid",40,0.5,4898,13,14,0.690022611054504
+"SCT parameter grid",40,0.8,4898,13,18,0.580014302858497

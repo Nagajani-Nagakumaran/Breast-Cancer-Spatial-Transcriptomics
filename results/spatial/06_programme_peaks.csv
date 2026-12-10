@@ -1,0 +1,97 @@
+"method","id","label","statistic","peak_cluster","peak_z"
+"Panel mean","adipocyte","Adipocyte associated","median_z","7",2.64903876696343
+"Panel mean","basal","Basal associated","median_z","0",-0.290560850267322
+"Panel mean","endothelial","Endothelial","median_z","0",0.389690228497681
+"Panel mean","epithelial","Epithelial / luminal","median_z","1",0.748981127151088
+"Panel mean","fibroblast","Fibroblast / ECM","median_z","2",0.988434623628658
+"Panel mean","hypoxia","Hypoxia associated","median_z","2",1.08672146792362
+"Panel mean","lymphoid","Lymphoid chemokines","median_z","0",0.822679358183628
+"Panel mean","matrix","Matrix remodelling","median_z","2",1.45329540712991
+"Panel mean","myeloid","Myeloid associated","median_z","0",1.04774555723165
+"Panel mean","proliferation","Proliferation","median_z","1",0.616223767006581
+"Panel mean","secretory","Secretory associated","median_z","4",2.42117927779409
+"Panel mean","tcell","T-cell associated","median_z","0",0.562791000990124
+"Primary all spots","adipocyte","Adipocyte associated","median_z","7",0.995499148733693
+"Primary all spots","basal","Basal associated","median_z","11",-0.0363442980469109
+"Primary all spots","endothelial","Endothelial","median_z","0",0.561692005813772
+"Primary all spots","epithelial","Epithelial / luminal","median_z","5",0.82030585108986
+"Primary all spots","fibroblast","Fibroblast / ECM","median_z","2",1.02358337033078
+"Primary all spots","hypoxia","Hypoxia associated","median_z","2",1.27725410528512
+"Primary all spots","lymphoid","Lymphoid chemokines","median_z","0",0.84629815423815
+"Primary all spots","matrix","Matrix remodelling","median_z","2",1.55223813053148
+"Primary all spots","myeloid","Myeloid associated","median_z","0",1.03973108379539
+"Primary all spots","proliferation","Proliferation","median_z","1",0.732977878094211
+"Primary all spots","secretory","Secretory associated","median_z","4",2.07389115904108
+"Primary all spots","tcell","T-cell associated","median_z","0",0.80591096401243
+"Primary retained spots","adipocyte","Adipocyte associated","median_z","7",2.8295407916474
+"Primary retained spots","basal","Basal associated","median_z","11",-0.100792283070886
+"Primary retained spots","endothelial","Endothelial","median_z","7",0.671740611406082
+"Primary retained spots","epithelial","Epithelial / luminal","median_z","5",0.769227405717474
+"Primary retained spots","fibroblast","Fibroblast / ECM","median_z","2",0.971497870856421
+"Primary retained spots","hypoxia","Hypoxia associated","median_z","2",1.22372451991823
+"Primary retained spots","lymphoid","Lymphoid chemokines","median_z","0",0.819282412797923
+"Primary retained spots","matrix","Matrix remodelling","median_z","2",1.45644190671281
+"Primary retained spots","myeloid","Myeloid associated","median_z","0",1.0949004655551
+"Primary retained spots","proliferation","Proliferation","median_z","1",0.715741232981581
+"Primary retained spots","secretory","Secretory associated","median_z","4",2.36841009052688
+"Primary retained spots","tcell","T-cell associated","median_z","0",0.813306723648899
+"Refitted SCT","adipocyte","Adipocyte associated","median_z","7",2.77449092266195
+"Refitted SCT","basal","Basal associated","median_z","11",-0.111335455079976
+"Refitted SCT","endothelial","Endothelial","median_z","7",0.671560519251733
+"Refitted SCT","epithelial","Epithelial / luminal","median_z","5",0.74613744416661
+"Refitted SCT","fibroblast","Fibroblast / ECM","median_z","2",0.926272411429861
+"Refitted SCT","hypoxia","Hypoxia associated","median_z","2",1.22049002056792
+"Refitted SCT","lymphoid","Lymphoid chemokines","median_z","0",0.804675752659884
+"Refitted SCT","matrix","Matrix remodelling","median_z","2",1.48543968398748
+"Refitted SCT","myeloid","Myeloid associated","median_z","0",1.1118105594395
+"Refitted SCT","proliferation","Proliferation","median_z","1",0.690748407850826
+"Refitted SCT","secretory","Secretory associated","median_z","4",2.3633587223745
+"Refitted SCT","tcell","T-cell associated","median_z","0",0.804704347976698
+"Panel mean","adipocyte","Adipocyte associated","mean_z","7",3.40688614668567
+"Panel mean","basal","Basal associated","mean_z","3",0.977743694798012
+"Panel mean","endothelial","Endothelial","mean_z","0",0.62063933794059
+"Panel mean","epithelial","Epithelial / luminal","mean_z","1",0.711100147953583
+"Panel mean","fibroblast","Fibroblast / ECM","mean_z","2",0.993952751987603
+"Panel mean","hypoxia","Hypoxia associated","mean_z","2",1.38008288233245
+"Panel mean","lymphoid","Lymphoid chemokines","mean_z","0",0.966914280017614
+"Panel mean","matrix","Matrix remodelling","mean_z","2",1.48583834755535
+"Panel mean","myeloid","Myeloid associated","mean_z","0",1.08227503830664
+"Panel mean","proliferation","Proliferation","mean_z","1",0.751146570835456
+"Panel mean","secretory","Secretory associated","mean_z","4",2.36597724328387
+"Panel mean","tcell","T-cell associated","mean_z","0",0.916007100426674
+"Primary all spots","adipocyte","Adipocyte associated","mean_z","7",2.3164480937142
+"Primary all spots","basal","Basal associated","mean_z","3",0.917653571280942
+"Primary all spots","endothelial","Endothelial","mean_z","0",0.753683434808579
+"Primary all spots","epithelial","Epithelial / luminal","mean_z","5",0.795734211157103
+"Primary all spots","fibroblast","Fibroblast / ECM","mean_z","2",1.01341992091556
+"Primary all spots","hypoxia","Hypoxia associated","mean_z","2",1.50935925865349
+"Primary all spots","lymphoid","Lymphoid chemokines","mean_z","0",1.01100526944574
+"Primary all spots","matrix","Matrix remodelling","mean_z","2",1.58937575414678
+"Primary all spots","myeloid","Myeloid associated","mean_z","0",1.1467791868052
+"Primary all spots","proliferation","Proliferation","mean_z","1",0.673472805838538
+"Primary all spots","secretory","Secretory associated","mean_z","4",2.05167904093722
+"Primary all spots","tcell","T-cell associated","mean_z","0",1.0125278917891
+"Primary retained spots","adipocyte","Adipocyte associated","mean_z","7",3.46797793377064
+"Primary retained spots","basal","Basal associated","mean_z","3",0.883559522575959
+"Primary retained spots","endothelial","Endothelial","mean_z","7",0.7743762682321
+"Primary retained spots","epithelial","Epithelial / luminal","mean_z","5",0.745519657027548
+"Primary retained spots","fibroblast","Fibroblast / ECM","mean_z","2",0.95784916380413
+"Primary retained spots","hypoxia","Hypoxia associated","mean_z","2",1.44439548272045
+"Primary retained spots","lymphoid","Lymphoid chemokines","mean_z","0",1.00585119424128
+"Primary retained spots","matrix","Matrix remodelling","mean_z","2",1.49459791972027
+"Primary retained spots","myeloid","Myeloid associated","mean_z","0",1.14283454490597
+"Primary retained spots","proliferation","Proliferation","mean_z","1",0.657471415869404
+"Primary retained spots","secretory","Secretory associated","mean_z","4",2.33178204130296
+"Primary retained spots","tcell","T-cell associated","mean_z","0",1.02260879887047
+"Refitted SCT","adipocyte","Adipocyte associated","mean_z","7",3.46429831846778
+"Refitted SCT","basal","Basal associated","mean_z","3",0.908527892642311
+"Refitted SCT","endothelial","Endothelial","mean_z","7",0.775036123900452
+"Refitted SCT","epithelial","Epithelial / luminal","mean_z","5",0.724908760966221
+"Refitted SCT","fibroblast","Fibroblast / ECM","mean_z","2",0.928187007180445
+"Refitted SCT","hypoxia","Hypoxia associated","mean_z","2",1.44572744777243
+"Refitted SCT","lymphoid","Lymphoid chemokines","mean_z","0",1.00406398747421
+"Refitted SCT","matrix","Matrix remodelling","mean_z","2",1.50022743501032
+"Refitted SCT","myeloid","Myeloid associated","mean_z","0",1.14016122961658
+"Refitted SCT","proliferation","Proliferation","mean_z","1",0.653888077821555
+"Refitted SCT","secretory","Secretory associated","mean_z","4",2.31227041124225
+"Refitted SCT","tcell","T-cell associated","mean_z","0",1.03039026435489
