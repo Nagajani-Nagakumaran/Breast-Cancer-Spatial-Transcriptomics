@@ -1,0 +1,374 @@
+---
+title: "Spatial gene programmes and autocorrelation"
+author: "Nagajani Nagakumaran"
+engine: knitr
+format:
+  html:
+    toc: true
+    code-fold: true
+    code-tools: true
+    fig-dpi: 150
+execute:
+  echo: true
+  warning: true
+  error: false
+---
+
+## Data and setup
+
+Spatial autocorrelation was assessed across 4,898 Visium spots. The original screen of 1,000 highly variable genes was retained, with a separate local-neighbour analysis of candidate genes and programme scores from Notebook 04.
+
+```{r}
+#| label: setup
+project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
+stopifnot(file.exists(file.path(project_root, "renv.lock")))
+if (!requireNamespace("renv", quietly = TRUE)) source(file.path(project_root, "renv", "activate.R"))
+renv::load(project = project_root)
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(ggplot2)
+  library(dplyr)
+  library(patchwork)
+  library(Matrix)
+})
+future::plan(future::sequential)
+stopifnot(requireNamespace("ape", quietly = TRUE), requireNamespace("Matrix", quietly = TRUE))
+paths <- list(processed = file.path(project_root, "data/processed/visium_v2"),
+              results = file.path(project_root, "results/spatial"),
+              main = file.path(project_root, "figures/main"),
+              supplementary = file.path(project_root, "figures/supplementary"))
+for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+input <- file.path(paths$processed, "04_visium_programmes.rds")
+baseline_file <- file.path(project_root, "results/morans_i_results_compact.csv")
+programme_file <- file.path(paths$results, "04_panel_coverage.csv")
+stopifnot(file.exists(input), file.exists(baseline_file), file.exists(programme_file))
+breast <- readRDS(input)
+DefaultAssay(breast) <- "SCT"
+meta <- breast[[]]
+spots <- colnames(breast)
+n <- length(spots)
+cfg <- list(n_hvg = 1000L, block_size = 64L, radius_multiplier = 1.25,
+            permutations = 1999L, seed = 42L, alpha = .05)
+stopifnot(n == 4898L, !anyDuplicated(spots), identical(rownames(meta), spots),
+          "breast_cancer" %in% Images(breast), sum(meta$flag_any) == 578L)
+hvg <- head(VariableFeatures(breast), cfg$n_hvg)
+residuals <- LayerData(breast, assay = "SCT", layer = "scale.data")
+expr <- LayerData(breast, assay = "SCT", layer = "data")
+stopifnot(length(hvg) == cfg$n_hvg, !anyDuplicated(hvg), all(hvg %in% rownames(residuals)),
+          identical(colnames(residuals), spots), identical(colnames(expr), spots))
+X <- t(as.matrix(residuals[hvg, , drop = FALSE]))
+stopifnot(all(is.finite(X)), all(apply(X, 2, sd) > 0))
+coverage <- read.csv(programme_file)
+active <- coverage$id[coverage$eligible]
+stopifnot(length(active) == 12L, !anyDuplicated(active))
+```
+
+## Spatial weights
+
+Only numeric image coordinates were used, aligned by spot barcode. The global weights reproduce the inverse-squared distance implementation in [Seurat](https://rdrr.io/cran/Seurat/src/R/preprocessing.R). A second graph connects spots within 1.25 times the median nearest-neighbour distance, approximating immediate Visium neighbours. Both matrices are row-standardised; isolated vertices, if present, retain zero weights. Both statistics are global Moran's I summaries over the whole section, using different neighbourhood definitions, rather than [spot-specific local Moran's I (LISA)](https://r-spatial.github.io/spdep/reference/localmoran.html).
+
+```{r}
+#| label: weights
+coords <- GetTissueCoordinates(breast[["breast_cancer"]])
+stopifnot(all(c("x", "y", "cell") %in% names(coords)),
+          !anyDuplicated(coords$cell), setequal(coords$cell, spots))
+rownames(coords) <- coords$cell
+xy <- as.matrix(coords[spots, c("x", "y"), drop = FALSE])
+stopifnot(is.numeric(xy), all(is.finite(xy)), !anyDuplicated(as.data.frame(xy)),
+          identical(rownames(xy), spots))
+D <- as.matrix(dist(xy))
+diag(D) <- Inf
+nearest <- apply(D, 1, min)
+spacing <- median(nearest)
+radius <- cfg$radius_multiplier * spacing
+edges <- which(D <= radius, arr.ind = TRUE)
+A <- Matrix::sparseMatrix(i = edges[, 1], j = edges[, 2], x = 1,
+                          dims = c(n, n), dimnames = list(spots, spots))
+degree <- Matrix::rowSums(A)
+stopifnot(Matrix::isSymmetric(A), all(Matrix::diag(A) == 0), sum(degree) > 0,
+          max(degree) <= 6L, median(degree) >= 4)
+L <- Matrix::Diagonal(x = 1 / pmax(degree, 1)) %*% A
+W <- 1 / D^2
+rm(D)
+W <- W / rowSums(W)
+stopifnot(all(is.finite(W)), max(abs(rowSums(W) - 1)) < 1e-10,
+          max(abs(Matrix::rowSums(L) - as.numeric(degree > 0))) < 1e-10)
+graph_summary <- data.frame(spots = n, median_nearest_distance = spacing,
+                            local_radius = radius, undirected_edges = nrow(edges) / 2,
+                            isolated_spots = sum(degree == 0), min_degree = min(degree),
+                            median_degree = median(degree), max_degree = max(degree))
+knitr::kable(graph_summary, digits = 3)
+```
+
+## Global spatial autocorrelation
+
+Moran's $I$ was calculated on SCT Pearson residuals. Weight moments were computed once and matrix multiplication was performed in gene blocks. The analytical randomisation variance follows [ape's Moran.I](https://rdrr.io/cran/ape/man/MoranI.html); two-sided normal-approximation p-values were adjusted across the 1,000 tested genes using Benjamini–Hochberg (BH). Significant positive autocorrelation relative to the randomisation expectation was defined by $I > E[I]$ and adjusted p-value below 0.05. The screen is restricted to highly variable genes and does not represent a transcriptome-wide test.
+
+```{r}
+#| label: global-moran
+moran_matrix <- function(values, weights, block_size = 64L) {
+  stopifnot(nrow(values) == nrow(weights), nrow(weights) == ncol(weights),
+            all(is.finite(values)))
+  Z <- sweep(values, 2, colMeans(values), "-")
+  ss <- colSums(Z^2)
+  stopifnot(all(ss > 0))
+  out <- numeric(ncol(Z))
+  weight_factor <- nrow(Z) / sum(weights)
+  for (start in seq.int(1L, ncol(Z), by = block_size)) {
+    ix <- start:min(start + block_size - 1L, ncol(Z))
+    block <- Z[, ix, drop = FALSE]
+    out[ix] <- weight_factor * colSums(block * as.matrix(weights %*% block)) / ss[ix]
+  }
+  setNames(out, colnames(values))
+}
+I_global <- moran_matrix(X, W, cfg$block_size)
+# Randomisation moments shared across genes
+s0 <- sum(W)
+s1 <- sum((W + t(W))^2) / 2
+s2 <- sum((rowSums(W) + colSums(W))^2)
+Z <- sweep(X, 2, colMeans(X), "-")
+kurtosis <- colMeans(Z^4) / colMeans(Z^2)^2
+expected <- -1 / (n - 1)
+term1 <- n * ((n^2 - 3*n + 3) * s1 - n*s2 + 3*s0^2)
+term2 <- kurtosis * (n*(n - 1)*s1 - 2*n*s2 + 6*s0^2)
+variance <- (term1 - term2) / ((n - 1)*(n - 2)*(n - 3)*s0^2) - expected^2
+stopifnot(all(is.finite(variance)), all(variance > 0))
+se <- sqrt(variance)
+# Evaluate the small tail directly to avoid cancellation in 1 - pnorm().
+log_p <- pmin(0, log(2) + pnorm(-abs((I_global - expected) / se), log.p = TRUE))
+p <- exp(log_p)
+q <- p.adjust(p, method = "BH")
+global <- data.frame(gene = hvg, hvg_rank = seq_along(hvg), moran_i = unname(I_global),
+                     expected_i = expected, null_sd = unname(se), p_value = unname(p),
+                     log10_p_value = unname(log_p / log(10)), p_adj_bh = unname(q)) |>
+  arrange(desc(moran_i), gene) |>
+  mutate(spatial_rank = row_number(), positive_bh = moran_i > expected_i & p_adj_bh < cfg$alpha)
+stopifnot(nrow(global) == 1000L, all(is.finite(global$moran_i)),
+          all(global$p_adj_bh >= 0 & global$p_adj_bh <= 1))
+knitr::kable(head(select(global, gene, moran_i, p_adj_bh, spatial_rank), 10), digits = 4)
+```
+
+## Numerical validation
+
+The vectorised calculation was checked against the installed `ape` implementation at four spatial ranks. The full set of observed statistics was then compared with the saved macOS baseline. Small analytical p-values may differ because the new calculation evaluates the lower tail directly. Values below floating-point range may still be exported as zero; log10 p-values are retained.
+
+```{r}
+#| label: validation
+check_genes <- global$gene[c(1, 50, 500, 1000)]
+reference <- bind_rows(lapply(check_genes, function(gene) {
+  ans <- ape::Moran.I(X[, gene], W)
+  current <- global[match(gene, global$gene), ]
+  data.frame(gene = gene, reference_i = ans$observed, current_i = current$moran_i,
+             abs_i_diff = abs(ans$observed - current$moran_i),
+             reference_sd = ans$sd, current_sd = current$null_sd,
+             abs_sd_diff = abs(ans$sd - current$null_sd),
+             reference_p = ans$p.value, current_p = current$p_value,
+             abs_p_diff = abs(ans$p.value - current$p_value))
+}))
+stopifnot(all(is.finite(as.matrix(reference[, -1]))), max(reference$abs_i_diff) < 1e-8,
+          max(reference$abs_sd_diff) < 1e-8, max(reference$abs_p_diff) < 1e-8)
+old <- read.csv(baseline_file)
+old <- old[is.finite(old$MoransI_observed), ]
+stopifnot(!anyDuplicated(old$gene), all(is.finite(old$spatial_rank)))
+comparison <- inner_join(global, select(old, gene, MoransI_observed, MoransI_p_value, spatial_rank),
+                         by = "gene", suffix = c("_current", "_baseline")) |>
+  mutate(abs_i_diff = abs(moran_i - MoransI_observed), abs_p_diff = abs(p_value - MoransI_p_value))
+old_top <- head(old$gene[order(old$spatial_rank)], 50)
+comparison_summary <- data.frame(baseline_genes = nrow(old), current_genes = nrow(global),
+  shared_genes = nrow(comparison), same_gene_set = setequal(old$gene, global$gene),
+  max_abs_i_diff = if (nrow(comparison)) max(comparison$abs_i_diff) else NA_real_,
+  max_abs_p_diff = if (nrow(comparison)) max(comparison$abs_p_diff) else NA_real_,
+  rank_spearman = if (nrow(comparison) > 1) cor(comparison$spatial_rank_current, comparison$spatial_rank_baseline, method = "spearman") else NA_real_,
+  top50_overlap = length(intersect(head(global$gene, 50), old_top)))
+if (!comparison_summary$same_gene_set || !isTRUE(comparison_summary$max_abs_i_diff < 1e-8)) {
+  warning("Baseline differs; inspect feature membership and numerical comparison before interpretation.")
+}
+reference_display <- reference |>
+  mutate(across(c(abs_i_diff, abs_sd_diff, reference_p, current_p, abs_p_diff),
+                ~ formatC(.x, format = "e", digits = 2)))
+knitr::kable(reference_display, digits = 8)
+knitr::kable(comparison_summary |>
+  mutate(across(c(max_abs_i_diff, max_abs_p_diff),
+                ~ formatC(.x, format = "e", digits = 2))), digits = 8)
+```
+
+## Global spatial gene patterns
+
+The highest-ranked genes are displayed using SCT log-corrected expression, with gene-specific upper limits at the 95th percentile. The maps show expression rather than the residuals used in the statistical screen.
+
+```{r}
+#| label: global-figure
+#| message: false
+#| fig-width: 11
+#| fig-height: 11.5
+#| fig-cap: "A, highest-ranked genes by inverse-distance-squared Moran's I on SCT residuals. B–G, SCT log-corrected expression for the six leading genes; subtitles show the residual-based statistic. Each map uses its own colour limits."
+base_theme <- theme_classic(base_size = 11) + theme(plot.title = element_text(face = "bold"))
+plot_gene <- function(gene, subtitle = NULL) {
+  values <- as.numeric(expr[gene, spots])
+  upper <- unname(quantile(values, .95))
+  if (upper <= 0) upper <- max(values)
+  if (upper <= 0) upper <- 1
+  p <- SpatialFeaturePlot(breast, features = gene, images = "breast_cancer", combine = FALSE,
+                          keep.scale = NULL, image.alpha = .35, pt.size.factor = 2.2,
+                          alpha = c(1, 1))[[1]]
+  p + scale_fill_viridis_c(limits = c(0, upper), oob = scales::squish,
+                           name = "Log expression",
+                           breaks = scales::breaks_pretty(n = 3),
+                           guide = guide_colourbar(barwidth = grid::unit(27, "mm"),
+                                                   barheight = grid::unit(3, "mm"))) +
+    labs(title = gene, subtitle = subtitle) +
+    theme(plot.title = element_text(face = "bold", size = 11),
+          plot.subtitle = element_text(size = 9), legend.position = "bottom",
+          legend.title.position = "top",
+          legend.title = element_text(size = 9, hjust = .5),
+          legend.text = element_text(size = 8),
+          legend.margin = margin(2, 0, 2, 0),
+          plot.margin = margin(6, 9, 6, 9))
+}
+leading <- head(global, 15)
+leading$gene <- factor(leading$gene, levels = rev(leading$gene))
+p_rank <- ggplot(leading, aes(moran_i, gene)) +
+  geom_col(fill = "#397A91", width = .72) +
+  scale_x_continuous(expand = expansion(mult = c(0, .04))) +
+  labs(x = "Moran's I (inverse-distance-squared weights)", y = NULL, title = "Leading spatial genes") + base_theme
+maps <- lapply(head(global$gene, 6), function(g) {
+  plot_gene(g, sprintf("Residual I = %.3f", global$moran_i[match(g, global$gene)]))
+})
+figure_global <- (wrap_plots(c(list(p_rank), maps),
+  design = "AAA\nBCD\nEFG", heights = c(1.05, 1, 1)) +
+  plot_annotation(tag_levels = "A")) &
+  theme(plot.tag = element_text(face = "bold"))
+figure_global
+```
+
+## Neighbour-based spatial autocorrelation
+
+The eight original candidate genes were analysed on SCT log-corrected expression and the 12 programmes on their raw module scores. Moran's I was evaluated on both weight matrices; inference for these selected features used the immediate-neighbour graph and 1,999 permutations of values across spot locations. The one-sided null is exchangeability of values across fixed tissue spots, with a greater-than-or-equal exceedance rule and a plus-one correction. BH adjustment was applied separately to the eight candidate genes and the 12 programmes. These targeted analyses are exploratory because features were partly selected using the same tissue.
+
+```{r}
+#| label: local-test
+candidates <- c("CCL19", "CCL21", "COL11A1", "GREM1", "VEGFA", "MKI67", "EPCAM", "KRT19")
+stopifnot(all(candidates %in% rownames(expr)), all(paste0("module_", active, "_1") %in% names(meta)))
+C <- t(as.matrix(expr[candidates, , drop = FALSE]))
+P <- as.matrix(meta[, paste0("module_", active, "_1"), drop = FALSE])
+colnames(P) <- active
+Q <- cbind(counts = log1p(meta$nCount_Spatial), features = log1p(meta$nFeature_Spatial),
+           mitochondrial = meta$percent.mt)
+rownames(Q) <- spots
+Y <- cbind(C, P, Q)
+stopifnot(identical(rownames(Y), spots), all(is.finite(Y)), all(apply(Y, 2, sd) > 0))
+local_obs <- moran_matrix(Y, L)
+global_selected <- moran_matrix(Y, W)
+# Shared permutations preserve cross-feature dependence. QC metrics are descriptive only.
+V <- sweep(cbind(C, P), 2, colMeans(cbind(C, P)), "-")
+ss <- colSums(V^2)
+factor_local <- n / sum(L)
+exceed <- integer(ncol(V))
+set.seed(cfg$seed)
+for (b in seq_len(cfg$permutations)) {
+  vp <- V[sample.int(n), , drop = FALSE]
+  stat <- factor_local * colSums(vp * as.matrix(L %*% vp)) / ss
+  exceed <- exceed + as.integer(stat >= local_obs[colnames(V)] - 1e-12)
+}
+p_perm <- (exceed + 1) / (cfg$permutations + 1)
+selected <- data.frame(feature = colnames(Y),
+  family = c(rep("Candidate gene", ncol(C)), rep("Programme", ncol(P)), rep("QC metric", ncol(Q))),
+  expression = c(rep("SCT log-corrected", ncol(C)), rep("Raw module score", ncol(P)),
+                 "log1p UMI counts", "log1p detected genes", "Mitochondrial fraction"),
+  global_i = unname(global_selected), local_i = unname(local_obs),
+  permutations = c(rep(cfg$permutations, ncol(V)), rep(NA_integer_, ncol(Q))),
+  exceedances = c(exceed, rep(NA_integer_, ncol(Q))),
+  p_permutation = c(p_perm, rep(NA_real_, ncol(Q)))) |>
+  group_by(family) |>
+  mutate(p_adj_bh = if (all(is.na(p_permutation))) NA_real_ else p.adjust(p_permutation, "BH")) |>
+  ungroup()
+selected$label <- selected$feature
+ix <- selected$family == "Programme"
+selected$label[ix] <- coverage$label[match(selected$feature[ix], coverage$id)]
+selected$label[selected$feature == "counts"] <- "UMI counts"
+selected$label[selected$feature == "features"] <- "Detected genes"
+selected$label[selected$feature == "mitochondrial"] <- "Mitochondrial transcripts (%)"
+stopifnot(all(is.finite(selected$local_i)), all(p_perm >= 1/(cfg$permutations+1)), all(p_perm <= 1))
+knitr::kable(select(selected, label, family, global_i, local_i, p_adj_bh), digits = 4)
+```
+
+```{r}
+#| label: candidates-figure
+#| message: false
+#| fig-width: 12
+#| fig-height: 8
+#| fig-cap: "SCT log-corrected expression of the eight original candidate genes. Subtitles report neighbour-based global Moran's I calculated before colour-scale clipping. Colour limits are gene-specific."
+figure_candidates <- (wrap_plots(lapply(candidates, function(g) {
+  plot_gene(g, sprintf("Neighbour I = %.3f", local_obs[g]))
+}), ncol = 4) + plot_annotation(tag_levels = "A")) &
+  theme(plot.tag = element_text(face = "bold"))
+figure_candidates
+```
+
+```{r}
+#| label: local-figure
+#| fig-width: 10
+#| fig-height: 7
+#| fig-cap: "Global Moran's I using inverse-distance-squared and immediate-neighbour weights for selected genes, programme scores and QC metrics. QC metrics are descriptive only."
+long <- bind_rows(mutate(selected, weights = "Global", moran_i = global_i),
+                  mutate(selected, weights = "Local", moran_i = local_i))
+long$label <- factor(long$label, levels = rev(selected$label))
+long$family <- factor(long$family, levels = c("Candidate gene", "Programme", "QC metric"))
+long$weights <- factor(long$weights, levels = c("Global", "Local"))
+figure_local <- ggplot(long, aes(moran_i, label, colour = weights, shape = weights)) +
+  geom_vline(xintercept = expected, colour = "grey60", linetype = "dashed") +
+  geom_point(size = 2.6) +
+  facet_grid(family ~ ., scales = "free_y", space = "free_y") +
+  scale_colour_manual(values = c(Global = "#397A91", Local = "#B65A25"),
+                      labels = c(Global = "Inverse distance squared", Local = "Immediate neighbours")) +
+  scale_shape_manual(values = c(Global = 16, Local = 17),
+                     labels = c(Global = "Inverse distance squared", Local = "Immediate neighbours")) +
+  labs(x = "Moran's I", y = NULL, colour = "Spatial weights", shape = "Spatial weights") +
+  base_theme + theme(legend.position = "bottom", strip.background = element_blank(),
+                     strip.text.y = element_text(face = "bold"))
+figure_local
+```
+
+## Results
+
+```{r}
+#| label: summary
+summary_table <- data.frame(tested_hvg = nrow(global),
+  positive_bh_hvg = sum(global$positive_bh), negative_bh_hvg = sum(global$moran_i < expected & global$p_adj_bh < cfg$alpha),
+  candidate_genes_local_bh = sum(selected$family == "Candidate gene" & selected$local_i > expected & selected$p_adj_bh < cfg$alpha, na.rm = TRUE),
+  programmes_local_bh = sum(selected$family == "Programme" & selected$local_i > expected & selected$p_adj_bh < cfg$alpha, na.rm = TRUE),
+  min_permutation_p = 1 / (cfg$permutations + 1))
+knitr::kable(summary_table)
+```
+
+All 1,000 screened genes showed positive spatial autocorrelation at the analytical BH threshold. The neighbour-based permutation tests returned adjusted p = 0.0005 for all eight candidate genes and 12 programmes, the minimum attainable permutation p-value. Secretory-associated expression showed the strongest neighbour-based programme autocorrelation (I = 0.825), followed by myeloid-associated expression (I = 0.668). Matrix remodelling (I = 0.642) and fibroblast/ECM (I = 0.603) were also spatially structured. QC metrics showed substantial spatial autocorrelation (I = 0.772–0.826).
+
+Spatial autocorrelation describes the organisation of expression within this section, not differences between patients or evidence of cell–cell interaction. The analytical p-values are approximate, and BH adjustment does not guarantee error control under arbitrary gene dependence. Unrestricted permutations do not control for tissue composition, sequencing depth or regional QC effects. Sensitivity to filtering and analytical choices is considered in Notebook 06.
+
+## Export
+
+```{r}
+#| label: export
+parameters <- data.frame(parameter = c(names(cfg), "global_weights", "local_weights", "global_expression",
+  "permutation_alternative", "input_md5", "baseline_md5", "panel_coverage_md5"),
+  value = c(as.character(unlist(cfg)), "Row-standardised inverse squared distance", "Row-standardised radius adjacency",
+            "SCT Pearson residuals", "Greater; plus-one correction", unname(tools::md5sum(input)),
+            unname(tools::md5sum(baseline_file)), unname(tools::md5sum(programme_file))))
+outputs <- list(parameters = parameters, graph_summary = graph_summary, global_moran = global,
+                top50 = head(global, 50), reference_validation = reference,
+                baseline_comparison = comparison_summary, baseline_gene_comparison = comparison,
+                selected_spatial = selected, summary = summary_table,
+                coordinates = data.frame(barcode = spots, x = xy[, 1], y = xy[, 2], local_degree = as.numeric(degree)))
+for (name in names(outputs)) write.csv(outputs[[name]], file.path(paths$results, paste0("05_", name, ".csv")), row.names = FALSE)
+ggsave(file.path(paths$main, "figure_05_spatial_genes.png"), figure_global,
+       width = 11, height = 11.5, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S11_candidate_spatial_genes.png"), figure_candidates,
+       width = 12, height = 8, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S12_spatial_autocorrelation.png"), figure_local,
+       width = 10, height = 7, units = "in", dpi = 300, bg = "white")
+# Keep statistics with the scored object without relying on Seurat's SVF metadata setter.
+breast@misc$spatial_autocorrelation <- list(global = global, selected = selected, graph = graph_summary,
+                                           parameters = parameters)
+saveRDS(breast, file.path(paths$processed, "05_visium_spatial.rds"))
+writeLines(trimws(capture.output(sessionInfo()), which = "right"), file.path(paths$results, "05_sessionInfo.txt"))
+```
