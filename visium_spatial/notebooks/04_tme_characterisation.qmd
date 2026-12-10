@@ -1,0 +1,292 @@
+---
+title: "Tumour microenvironment characterisation"
+author: "Nagajani Nagakumaran"
+engine: knitr
+format:
+  html:
+    toc: true
+    code-fold: true
+    code-tools: true
+    fig-dpi: 150
+execute:
+  echo: true
+  warning: true
+  error: false
+---
+
+## Data and setup
+
+Regional expression programmes were examined across the 13 Visium clusters using selected epithelial, immune, stromal and functional markers. All 4,898 spots were retained.
+
+```{r}
+#| label: setup
+project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
+stopifnot(file.exists(file.path(project_root, "renv.lock")))
+if (!requireNamespace("renv", quietly = TRUE)) source(file.path(project_root, "renv", "activate.R"))
+renv::load(project = project_root)
+suppressPackageStartupMessages({
+  library(Seurat)
+  library(ggplot2)
+  library(dplyr)
+  library(patchwork)
+})
+future::plan(future::sequential)
+paths <- list(processed = file.path(project_root, "data/processed/visium_v2"),
+              results = file.path(project_root, "results/spatial"),
+              main = file.path(project_root, "figures/main"),
+              supplementary = file.path(project_root, "figures/supplementary"))
+for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+input <- file.path(paths$processed, "02_visium_clustered.rds")
+marker_file <- file.path(paths$results, "03_all_markers.csv")
+stopifnot(file.exists(input), file.exists(marker_file))
+breast <- readRDS(input)
+DefaultAssay(breast) <- "SCT"
+Idents(breast) <- "seurat_clusters"
+clusters <- as.character(sort(as.integer(unique(as.character(Idents(breast))))))
+meta <- breast[[]]
+expr <- LayerData(breast, assay = "SCT", layer = "data")
+markers <- read.csv(marker_file, colClasses = c(cluster = "character"))
+stopifnot(ncol(breast) == 4898L, length(clusters) == 13L,
+          identical(colnames(expr), colnames(breast)),
+          identical(rownames(meta), colnames(breast)),
+          !anyDuplicated(colnames(breast)), !anyDuplicated(rownames(expr)),
+          all(c("seurat_clusters", "flag_any", "nCount_Spatial", "nFeature_Spatial", "percent.mt") %in% names(meta)),
+          is.logical(meta$flag_any), !anyNA(meta$flag_any), sum(meta$flag_any) == 578L,
+          setequal(markers$cluster, clusters), !anyDuplicated(markers[c("cluster", "gene")]))
+labels <- as.character(Idents(breast))
+stopifnot(!anyNA(labels), identical(labels, as.character(meta$seurat_clusters)))
+```
+
+## Marker panels
+
+The six original panels were retained. Additional short panels were informed by breast atlases ([Kumar et al.](https://doi.org/10.1038/s41586-023-06252-9), [Reed et al.](https://doi.org/10.1038/s41588-024-01688-9), [Wu et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC9044823/)) and the cluster markers in Notebook 03. Hypoxia-associated genes were selected with reference to [published breast cancer signatures](https://pmc.ncbi.nlm.nih.gov/articles/PMC7738636/). These are small exploratory panels, not validated classifiers or full pathway signatures.
+
+```{r}
+#| label: panels
+panels <- list(
+  epithelial = c("EPCAM", "KRT8", "KRT18", "KRT19", "GATA3", "FOXA1", "ESR1"),
+  tcell = c("PTPRC", "CD3D", "CD3E", "CD4", "CD8A"),
+  myeloid = c("LST1", "TYROBP", "FCER1G", "CD68", "C1QA", "C1QB"),
+  fibroblast = c("COL1A1", "COL1A2", "COL3A1", "DCN", "LUM"),
+  endothelial = c("PECAM1", "VWF", "EMCN"),
+  proliferation = c("MKI67", "TOP2A"),
+  basal = c("KRT5", "KRT14", "TP63", "KRT17"),
+  secretory = c("SCGB1D2", "SCGB2A2", "PIP", "TFF3"),
+  adipocyte = c("FABP4", "ADH1B", "PLIN4", "ADIPOQ", "LPL"),
+  hypoxia = c("ADM", "CA9", "VEGFA", "SLC2A1", "NDRG1", "BNIP3", "EGLN3"),
+  matrix = c("COL11A1", "GREM1", "FN1", "COL12A1", "MMP11"),
+  lymphoid = c("CCL19", "CCL21")
+)
+programme <- data.frame(
+  id = names(panels),
+  label = c("Epithelial / luminal", "T-cell associated", "Myeloid associated",
+            "Fibroblast / ECM", "Endothelial", "Proliferation", "Basal associated",
+            "Secretory associated", "Adipocyte associated", "Hypoxia associated",
+            "Matrix remodelling", "Lymphoid chemokines"),
+  origin = c(rep("Original score", 4), rep("Original markers", 2),
+             rep("Exploratory extension", 6)),
+  stringsAsFactors = FALSE
+)
+# Keep original definitions and record availability in the SCT assay.
+panel_genes <- bind_rows(lapply(names(panels), function(id) {
+  data.frame(id = id, gene = panels[[id]], available = panels[[id]] %in% rownames(expr))
+})) |> left_join(programme, by = "id")
+coverage <- panel_genes |> group_by(id, label, origin) |>
+  summarise(requested = n(), available = sum(available),
+            missing = paste(gene[!available], collapse = ", "), .groups = "drop") |>
+  mutate(eligible = available >= 2L & available / requested >= 0.6) |>
+  arrange(match(id, programme$id))
+stopifnot(all(coverage$eligible[coverage$origin == "Original score"]))
+if (any(!coverage$eligible)) warning("Insufficient coverage; skipped: ", paste(coverage$id[!coverage$eligible], collapse = ", "))
+knitr::kable(select(coverage, label, requested, available, missing, eligible),
+             col.names = c("Programme", "Requested", "Available", "Missing genes", "Scored"))
+```
+
+## Programme scoring
+
+[AddModuleScore](https://satijalab.org/seurat/reference/addmodulescore) was applied separately to each eligible panel using SCT log-corrected expression and expression-matched background genes (24 bins, 100 controls per marker, seed 1). This retains the original scoring settings. Scores were standardised across spots within each programme for visualisation only; neither raw nor standardised scores estimate cell fractions.
+
+```{r}
+#| label: scoring
+#| message: false
+cfg <- list(nbin = 24L, ctrl = 100L, seed = 1L, map_limit = 2.5)
+active <- programme$id[programme$id %in% coverage$id[coverage$eligible]]
+raw <- matrix(NA_real_, nrow = ncol(breast), ncol = length(active),
+              dimnames = list(colnames(breast), active))
+for (id in active) {
+  genes <- intersect(panels[[id]], rownames(expr))
+  prefix <- paste0("module_", id, "_")
+  breast <- AddModuleScore(breast, features = list(genes), pool = rownames(expr),
+                           assay = "SCT", slot = "data", nbin = cfg$nbin,
+                           ctrl = cfg$ctrl, seed = cfg$seed, name = prefix, search = FALSE)
+  raw[, id] <- breast[[]][[paste0(prefix, "1")]]
+}
+stopifnot(all(is.finite(raw)), all(apply(raw, 2, sd) > 0),
+          identical(rownames(raw), colnames(breast)))
+z <- scale(raw)
+stopifnot(all(is.finite(z)))
+for (id in active) breast[[paste0("z_", id)]] <- z[, id]
+score_long <- bind_rows(lapply(active, function(id) {
+  data.frame(barcode = rownames(raw), cluster = labels, id = id,
+             score = raw[, id], z_score = z[, id], flagged = meta$flag_any)
+})) |> left_join(programme, by = "id")
+score_summary <- score_long |> group_by(id, label, origin, cluster) |>
+  summarise(spots = n(), median_score = median(score), mean_score = mean(score),
+            q25 = quantile(score, .25), q75 = quantile(score, .75),
+            median_z = median(z_score), mean_z = mean(z_score), .groups = "drop") |>
+  arrange(match(id, active), match(cluster, clusters))
+peak <- score_summary |> group_by(id) |>
+  arrange(desc(median_z), match(cluster, clusters), .by_group = TRUE) |>
+  slice_head(n = 1) |> ungroup() |> arrange(match(id, active))
+knitr::kable(select(peak, label, cluster, median_score, median_z), digits = 3,
+             col.names = c("Programme", "Highest median cluster", "Median score", "Median z-score"))
+```
+
+## Spatial distribution
+
+```{r}
+#| label: spatial-core
+#| message: false
+#| fig-width: 11
+#| fig-height: 8
+#| fig-cap: "Original marker programmes across the tissue. Scores are standardised within each programme; values beyond ±2.5 SD are clipped for display. Histology is shown beneath the spots."
+score_scale <- function() scale_fill_gradient2(low = "#397A91", mid = "#F7F7F7", high = "#B65A25",
+  midpoint = 0, limits = c(-cfg$map_limit, cfg$map_limit), oob = scales::squish,
+  breaks = c(-2, -1, 0, 1, 2), name = "Programme z-score")
+spatial_panel <- function(ids) {
+  if (!length(ids)) return(ggplot() + theme_void() + labs(title = "No eligible panels"))
+  plots <- lapply(ids, function(id) {
+    p <- SpatialFeaturePlot(breast, features = paste0("z_", id), images = "breast_cancer",
+                            combine = FALSE, keep.scale = NULL, image.alpha = .35,
+                            pt.size.factor = 2.2, alpha = c(1, 1))[[1]]
+    p + score_scale() + labs(title = programme$label[match(id, programme$id)]) +
+      theme(plot.title = element_text(face = "bold", size = 11),
+            plot.margin = margin(5, 7, 5, 7), legend.position = "bottom")
+  })
+  (wrap_plots(plots, ncol = 3, guides = "collect") + plot_annotation(tag_levels = "A")) &
+    theme(legend.position = "bottom", plot.tag = element_text(face = "bold"))
+}
+figure_core <- spatial_panel(intersect(programme$id[1:6], active))
+figure_core
+```
+
+```{r}
+#| label: spatial-extensions
+#| message: false
+#| fig-width: 11
+#| fig-height: 8
+#| fig-cap: "Exploratory extension panels, displayed using the same within-programme standardisation. The panels were not selected independently of this dataset."
+figure_extended <- spatial_panel(intersect(programme$id[7:12], active))
+figure_extended
+```
+
+## Cluster expression profiles
+
+```{r}
+#| label: marker-profiles
+#| fig-width: 10
+#| fig-height: 15
+#| fig-cap: "Selected marker genes by cluster. Dot area represents the percentage of spots with nonzero SCT-corrected expression; colour shows log1p mean corrected counts. Genes belonging to several panels are displayed in each relevant panel."
+used <- filter(panel_genes, available)
+selected <- as.matrix(expr[unique(used$gene), , drop = FALSE])
+stopifnot(all(is.finite(selected)), all(selected >= 0))
+linear <- expm1(selected)
+profile <- bind_rows(lapply(clusters, function(cl) {
+  ix <- labels == cl
+  data.frame(cluster = cl, gene = rownames(linear),
+             log_mean_expression = log1p(rowMeans(linear[, ix, drop = FALSE])),
+             detected_pct = 100 * rowMeans(linear[, ix, drop = FALSE] > 0))
+}))
+dot <- inner_join(used, profile, by = "gene", relationship = "many-to-many")
+dot$cluster <- factor(dot$cluster, levels = clusters)
+dot$label <- factor(dot$label, levels = programme$label)
+# Unique row identifiers preserve the requested ordering within panels.
+dot$row <- factor(paste(dot$id, dot$gene, sep = "::"),
+                  levels = rev(paste(used$id, used$gene, sep = "::")))
+figure_dot <- ggplot(dot, aes(cluster, row, colour = log_mean_expression, size = detected_pct)) +
+  geom_point() + facet_grid(label ~ ., scales = "free_y", space = "free_y") +
+  scale_y_discrete(labels = function(x) sub("^.*::", "", x)) +
+  scale_colour_viridis_c(name = "Log mean expression") +
+  scale_size_area(name = "Detected spots (%)", limits = c(0, 100),
+                  breaks = c(25, 50, 75, 100), max_size = 4.5) +
+  labs(x = "Cluster", y = NULL) + theme_minimal(base_size = 11) +
+  theme(panel.grid.minor = element_blank(), strip.text.y = element_text(angle = 0, face = "bold", size = 9),
+        legend.position = "bottom", legend.box = "vertical", axis.text.y = element_text(size = 8))
+figure_dot
+```
+
+## Programme associations and quality control
+
+Score correlations and cluster medians are descriptive. Shared marker genes, mixed-cell spots and spatial dependence can contribute to these associations.
+
+```{r}
+#| label: associations
+#| fig-width: 12
+#| fig-height: 6
+#| fig-cap: "A, median spot-standardised score in each cluster. B, spot-level Spearman correlations between raw programme scores and QC metrics. Correlations are descriptive and do not establish technical confounding."
+qc_metrics <- data.frame(counts = meta$nCount_Spatial, features = meta$nFeature_Spatial,
+                         mitochondrial = meta$percent.mt)
+stopifnot(all(is.finite(as.matrix(qc_metrics))))
+qc_cor <- cor(raw, qc_metrics, method = "spearman")
+qc_long <- as.data.frame(as.table(qc_cor), stringsAsFactors = FALSE)
+names(qc_long) <- c("id", "metric", "rho")
+qc_long <- left_join(qc_long, programme, by = "id")
+qc_long$metric_label <- factor(qc_long$metric, levels = names(qc_metrics),
+  labels = c("UMI counts", "Detected genes", "Mitochondrial %"))
+score_cor <- as.data.frame(as.table(cor(raw, method = "spearman")), stringsAsFactors = FALSE)
+names(score_cor) <- c("programme_1", "programme_2", "rho")
+flag_summary <- score_long |> group_by(id, label, cluster, flagged) |>
+  summarise(spots = n(), median_score = median(score), median_z = median(z_score), .groups = "drop") |>
+  arrange(match(id, active), match(cluster, clusters), flagged)
+# Retain marker evidence from Notebook 03; missing pairs were not returned by its test.
+evidence <- inner_join(select(used, id, label, gene),
+                       select(markers, cluster, gene, avg_log2FC, pct.1, pct.2, p_val_adj),
+                       by = "gene", relationship = "many-to-many") |>
+  arrange(match(id, programme$id), match(cluster, clusters), desc(avg_log2FC))
+heat_theme <- theme_minimal(base_size = 11) +
+  theme(panel.grid = element_blank(), legend.position = "bottom", plot.title = element_text(face = "bold"))
+heat <- mutate(score_summary, cluster = factor(cluster, levels = clusters),
+               label = factor(label, levels = rev(programme$label)))
+p1 <- ggplot(heat, aes(cluster, label, fill = median_z)) + geom_tile(colour = "white", linewidth = .2) +
+  score_scale() + labs(x = "Cluster", y = NULL, title = "Cluster programme profiles") + heat_theme
+qc_heat <- mutate(qc_long, label = factor(label, levels = rev(programme$label)))
+p2 <- ggplot(qc_heat, aes(metric_label, label, fill = rho)) + geom_tile(colour = "white", linewidth = .2) +
+  geom_text(aes(label = sprintf("%.2f", rho)), size = 3) +
+  scale_fill_gradient2(low = "#B65A25", mid = "white", high = "#397A91", midpoint = 0,
+                       limits = c(-1, 1), name = "Spearman rho") +
+  labs(x = NULL, y = NULL, title = "Associations with QC") + heat_theme +
+  theme(axis.text.x = element_text(angle = 25, hjust = 1), axis.text.y = element_blank())
+figure_associations <- (p1 + p2 + plot_layout(widths = c(1.65, 1))) +
+  plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold"))
+figure_associations
+```
+
+## Results
+
+The table of peak cluster medians and marker profiles provides candidate regional annotations. QC-associated differences should be interpreted alongside the original counts and mitochondrial fractions. No hard cell-type assignments are made: each spot may contain several cell types, and these short panels cannot establish malignancy, CAF identity, tissue oxygenation or cell fractions. Filtering sensitivity is reserved for Notebook 06.
+
+## Export
+
+```{r}
+#| label: export
+parameters <- data.frame(parameter = c(names(cfg), "assay", "slot", "pool", "min_genes", "min_coverage", "input_md5", "marker_md5"),
+  value = c(as.character(unlist(cfg)), "SCT", "data", "All SCT data features", "2", "0.6",
+            unname(tools::md5sum(input)), unname(tools::md5sum(marker_file))))
+outputs <- list(parameters = parameters, panels = panel_genes, panel_coverage = coverage,
+                spot_scores = score_long, cluster_scores = score_summary, peak_clusters = peak,
+                marker_expression = profile, marker_evidence = evidence,
+                qc_correlations = qc_long, programme_correlations = score_cor, flag_summary = flag_summary)
+for (name in names(outputs)) write.csv(outputs[[name]],
+  file.path(paths$results, paste0("04_", name, ".csv")), row.names = FALSE)
+ggsave(file.path(paths$main, "figure_04_spatial_programmes.png"), figure_core,
+       width = 11, height = 8, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S08_programme_markers.png"), figure_dot,
+       width = 10, height = 15, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S09_exploratory_programmes.png"), figure_extended,
+       width = 11, height = 8, units = "in", dpi = 300, bg = "white")
+ggsave(file.path(paths$supplementary, "figure_S10_programme_associations.png"), figure_associations,
+       width = 12, height = 6, units = "in", dpi = 300, bg = "white")
+saveRDS(breast, file.path(paths$processed, "04_visium_programmes.rds"))
+writeLines(trimws(capture.output(sessionInfo()), which = "right"),
+           file.path(paths$results, "04_sessionInfo.txt"))
+```

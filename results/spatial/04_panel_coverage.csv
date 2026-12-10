@@ -1,0 +1,13 @@
+"id","label","origin","requested","available","missing","eligible"
+"epithelial","Epithelial / luminal","Original score",7,7,"",TRUE
+"tcell","T-cell associated","Original score",5,5,"",TRUE
+"myeloid","Myeloid associated","Original score",6,6,"",TRUE
+"fibroblast","Fibroblast / ECM","Original score",5,5,"",TRUE
+"endothelial","Endothelial","Original markers",3,3,"",TRUE
+"proliferation","Proliferation","Original markers",2,2,"",TRUE
+"basal","Basal associated","Exploratory extension",4,4,"",TRUE
+"secretory","Secretory associated","Exploratory extension",4,4,"",TRUE
+"adipocyte","Adipocyte associated","Exploratory extension",5,5,"",TRUE
+"hypoxia","Hypoxia associated","Exploratory extension",7,7,"",TRUE
+"matrix","Matrix remodelling","Exploratory extension",5,5,"",TRUE
+"lymphoid","Lymphoid chemokines","Exploratory extension",2,2,"",TRUE

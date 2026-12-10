@@ -1,0 +1,113 @@
+"id","label","gene","cluster","avg_log2FC","pct.1","pct.2","p_val_adj"
+"epithelial","Epithelial / luminal","KRT8","1",1.07375910370143,1,1,0
+"epithelial","Epithelial / luminal","KRT18","1",0.92085422757146,1,1,0
+"epithelial","Epithelial / luminal","ESR1","1",0.715875452548008,0.949,0.839,0
+"epithelial","Epithelial / luminal","GATA3","1",0.375005887428088,1,0.978,0
+"epithelial","Epithelial / luminal","KRT8","2",0.935199802351476,1,1,0
+"epithelial","Epithelial / luminal","KRT18","2",0.731491297122563,1,1,0
+"epithelial","Epithelial / luminal","EPCAM","3",0.909611695627315,0.867,0.625,0
+"epithelial","Epithelial / luminal","FOXA1","3",0.603285257779544,0.936,0.86,0
+"epithelial","Epithelial / luminal","EPCAM","4",0.294443493851073,0.722,0.639,0.1883699631358
+"epithelial","Epithelial / luminal","FOXA1","4",0.269916385110737,0.941,0.861,9.33078018738875e-06
+"epithelial","Epithelial / luminal","EPCAM","5",1.12627688069402,0.914,0.628,0
+"epithelial","Epithelial / luminal","GATA3","5",1.05269106516615,1,0.981,0
+"epithelial","Epithelial / luminal","FOXA1","5",0.924394838091036,0.997,0.858,0
+"epithelial","Epithelial / luminal","ESR1","5",0.409741252905262,0.961,0.852,5.1649906573914e-10
+"epithelial","Epithelial / luminal","KRT19","6",1.04389725482437,1,1,0
+"epithelial","Epithelial / luminal","EPCAM","8",0.787463431847933,0.838,0.637,0
+"epithelial","Epithelial / luminal","KRT19","8",0.76052100286963,1,1,0
+"epithelial","Epithelial / luminal","FOXA1","8",0.602483764786603,0.985,0.862,0
+"epithelial","Epithelial / luminal","GATA3","8",0.403814393623133,1,0.981,0
+"epithelial","Epithelial / luminal","ESR1","9",0.737895181942787,0.962,0.856,0
+"epithelial","Epithelial / luminal","KRT8","9",0.649098618404413,1,1,0
+"epithelial","Epithelial / luminal","KRT18","9",0.555813862974766,1,1,0
+"epithelial","Epithelial / luminal","GATA3","9",0.370150859229058,1,0.981,2.84533496630601e-06
+"epithelial","Epithelial / luminal","GATA3","10",0.848195024075079,1,0.981,0
+"epithelial","Epithelial / luminal","EPCAM","10",0.600002449215734,0.744,0.642,0.000442341710816585
+"epithelial","Epithelial / luminal","FOXA1","10",0.398191574532751,0.955,0.864,0.00119732152775764
+"epithelial","Epithelial / luminal","ESR1","12",0.86034543416197,0.982,0.858,2.02326607068315e-06
+"epithelial","Epithelial / luminal","EPCAM","12",0.695125354614346,0.891,0.643,0.0238756639986317
+"epithelial","Epithelial / luminal","KRT8","12",0.352045207484792,1,1,0.0368051276361618
+"epithelial","Epithelial / luminal","KRT18","12",0.340383044559555,1,1,0.0156702831764524
+"tcell","T-cell associated","CD3E","0",2.49271500125054,0.341,0.088,0
+"tcell","T-cell associated","CD3D","0",2.38322463224373,0.34,0.091,0
+"tcell","T-cell associated","PTPRC","0",2.3154056167067,0.493,0.163,0
+"tcell","T-cell associated","CD4","0",1.71334365252815,0.395,0.169,0
+"myeloid","Myeloid associated","C1QA","0",2.04423408602628,0.992,0.793,0
+"myeloid","Myeloid associated","C1QB","0",1.92692635406095,0.993,0.79,0
+"myeloid","Myeloid associated","LST1","0",1.717821838067,0.522,0.241,0
+"myeloid","Myeloid associated","TYROBP","0",1.5618378721977,0.988,0.801,0
+"myeloid","Myeloid associated","CD68","0",1.35411449128068,0.82,0.579,0
+"myeloid","Myeloid associated","FCER1G","0",0.942903282974436,0.663,0.523,0
+"myeloid","Myeloid associated","C1QA","6",0.393717649998284,0.985,0.833,0
+"myeloid","Myeloid associated","C1QB","6",0.313874009293167,0.989,0.831,0
+"myeloid","Myeloid associated","TYROBP","6",0.2670262997139,0.955,0.841,3.00243152562274e-07
+"myeloid","Myeloid associated","CD68","6",0.25386562606654,0.721,0.633,0.860491939497562
+"myeloid","Myeloid associated","FCER1G","11",0.375248363783937,0.948,0.546,0.00889846930162808
+"fibroblast","Fibroblast / ECM","DCN","0",1.30876007631942,0.939,0.676,0
+"fibroblast","Fibroblast / ECM","LUM","0",1.0008208574522,0.951,0.749,0
+"fibroblast","Fibroblast / ECM","COL1A1","0",0.710672248355527,0.997,0.938,0
+"fibroblast","Fibroblast / ECM","COL1A2","0",0.543494126840804,0.996,0.911,0
+"fibroblast","Fibroblast / ECM","COL3A1","0",0.351071781751068,0.978,0.88,0
+"fibroblast","Fibroblast / ECM","COL3A1","1",0.348713672319959,0.958,0.892,0
+"fibroblast","Fibroblast / ECM","COL3A1","2",1.48985640092317,1,0.894,0
+"fibroblast","Fibroblast / ECM","COL1A2","2",1.42326164768578,1,0.924,0
+"fibroblast","Fibroblast / ECM","COL1A1","2",1.29524584544898,1,0.947,0
+"fibroblast","Fibroblast / ECM","DCN","2",0.600966037411564,0.913,0.722,0
+"fibroblast","Fibroblast / ECM","LUM","2",0.558384788240841,0.942,0.783,0
+"fibroblast","Fibroblast / ECM","DCN","7",0.250532901700949,0.939,0.73,0.0755898230518324
+"endothelial","Endothelial","VWF","0",1.82069692617775,0.535,0.297,0
+"endothelial","Endothelial","PECAM1","0",1.66740639893677,0.471,0.236,0
+"endothelial","Endothelial","VWF","6",0.5787206382894,0.506,0.347,8.32459644175554e-05
+"endothelial","Endothelial","VWF","7",0.603769966564278,0.417,0.352,1
+"proliferation","Proliferation","MKI67","1",1.48205597488498,0.469,0.182,0
+"proliferation","Proliferation","TOP2A","1",1.24569417039807,0.76,0.394,0
+"proliferation","Proliferation","MKI67","2",0.912856779415999,0.4,0.216,0
+"proliferation","Proliferation","TOP2A","2",0.455006312291417,0.606,0.445,6.34163840729229e-06
+"proliferation","Proliferation","TOP2A","5",0.462798801100342,0.628,0.449,5.00751323615489e-05
+"proliferation","Proliferation","TOP2A","9",0.632649945985705,0.571,0.457,1
+"proliferation","Proliferation","TOP2A","11",0.516716265080957,0.763,0.452,0.103372449817219
+"proliferation","Proliferation","TOP2A","12",0.888302129063307,0.782,0.457,0.0112457816268481
+"basal","Basal associated","KRT14","3",3.64156240051719,0.278,0.067,0
+"basal","Basal associated","KRT17","3",3.16793877610036,0.306,0.059,0
+"secretory","Secretory associated","PIP","1",2.15124011087283,0.429,0.095,0
+"secretory","Secretory associated","PIP","2",1.39174821708581,0.355,0.134,0
+"secretory","Secretory associated","TFF3","3",1.33884638277784,1,0.992,0
+"secretory","Secretory associated","SCGB2A2","3",0.378411303806784,0.917,0.697,0
+"secretory","Secretory associated","SCGB1D2","4",3.94544057263038,1,0.673,0
+"secretory","Secretory associated","SCGB2A2","4",3.86869815945334,1,0.693,0
+"secretory","Secretory associated","TFF3","4",0.517506100853046,1,0.992,0
+"secretory","Secretory associated","TFF3","5",0.402421542099161,1,0.993,0
+"secretory","Secretory associated","TFF3","6",0.27344433730106,1,0.993,0
+"secretory","Secretory associated","PIP","9",1.09081987777231,0.282,0.151,0.122270403999529
+"secretory","Secretory associated","PIP","12",1.34623623078127,0.364,0.153,0.355170816426297
+"adipocyte","Adipocyte associated","FABP4","7",5.01512301301947,0.534,0.076,0
+"adipocyte","Adipocyte associated","ADH1B","7",4.63439770632444,0.424,0.049,0
+"adipocyte","Adipocyte associated","PLIN4","7",4.48622162183856,0.36,0.036,0
+"hypoxia","Hypoxia associated","VEGFA","1",0.911714741472407,0.672,0.341,0
+"hypoxia","Hypoxia associated","ADM","2",3.32866053917899,0.284,0.038,0
+"hypoxia","Hypoxia associated","EGLN3","2",2.91246306914334,0.268,0.044,0
+"hypoxia","Hypoxia associated","VEGFA","2",1.85693644478234,0.774,0.36,0
+"hypoxia","Hypoxia associated","NDRG1","2",1.51451121643483,0.788,0.503,0
+"hypoxia","Hypoxia associated","BNIP3","2",1.50971670862657,0.683,0.34,0
+"hypoxia","Hypoxia associated","SLC2A1","2",1.32270528796442,0.471,0.225,0
+"hypoxia","Hypoxia associated","BNIP3","3",1.24823073757962,0.587,0.353,0
+"hypoxia","Hypoxia associated","SLC2A1","3",1.09523520853112,0.47,0.228,0
+"hypoxia","Hypoxia associated","VEGFA","3",0.281707515840248,0.515,0.39,0.292137890035771
+"hypoxia","Hypoxia associated","SLC2A1","4",0.274298912562235,0.322,0.243,1
+"hypoxia","Hypoxia associated","SLC2A1","8",0.843167596359484,0.466,0.239,5.34509163596653e-08
+"hypoxia","Hypoxia associated","NDRG1","11",0.487035530009176,0.941,0.519,2.57478512046827e-05
+"hypoxia","Hypoxia associated","VEGFA","12",0.952530933878268,0.655,0.398,0.224720946891316
+"matrix","Matrix remodelling","MMP11","1",1.4091611918462,0.934,0.705,0
+"matrix","Matrix remodelling","COL11A1","1",1.11524389274239,0.487,0.186,0
+"matrix","Matrix remodelling","COL12A1","1",1.08846528319352,0.605,0.293,0
+"matrix","Matrix remodelling","FN1","1",0.619669130567399,0.999,0.952,0
+"matrix","Matrix remodelling","COL11A1","2",2.59617305013194,0.707,0.19,0
+"matrix","Matrix remodelling","GREM1","2",2.18814058400128,0.315,0.072,0
+"matrix","Matrix remodelling","FN1","2",1.85470943745353,1,0.957,0
+"matrix","Matrix remodelling","MMP11","2",1.68375884113857,0.979,0.721,0
+"matrix","Matrix remodelling","COL12A1","2",1.64301024183973,0.685,0.313,0
+"lymphoid","Lymphoid chemokines","CCL21","0",3.40472715220353,0.366,0.079,0
+"lymphoid","Lymphoid chemokines","CCL19","0",3.32535656551838,0.68,0.174,0
+"lymphoid","Lymphoid chemokines","CCL19","6",0.665824267347487,0.592,0.281,0
+"lymphoid","Lymphoid chemokines","CCL21","6",0.255019225774385,0.279,0.142,3.06122753361837e-05
