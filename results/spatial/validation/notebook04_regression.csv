@@ -1,0 +1,26 @@
+"check","value","pass"
+"checkpoint object checksum","6b7345b3b3ef25fd6ab0e163acce93c5",TRUE
+"barcodes identical","TRUE",TRUE
+"AddModuleScore scores, 12 programmes (max abs diff)","0",TRUE
+"standardised scores (max abs diff)","0",TRUE
+"original metadata columns unchanged","TRUE",TRUE
+"added metadata columns are those from Notebook 01","flag_min2;qc_flag_level",TRUE
+"SCT log-corrected expression (max abs diff)","0",TRUE
+"04_panels.csv original columns unchanged","TRUE",TRUE
+"04_panel_coverage.csv original columns unchanged","TRUE",TRUE
+"04_spot_scores.csv original columns unchanged","TRUE",TRUE
+"04_cluster_scores.csv original columns unchanged","TRUE",TRUE
+"04_peak_clusters.csv original columns unchanged","TRUE",TRUE
+"04_marker_evidence.csv original columns unchanged","TRUE",TRUE
+"04_qc_correlations.csv original columns unchanged","TRUE",TRUE
+"04_programme_correlations.csv original columns unchanged","TRUE",TRUE
+"04_flag_summary.csv original columns unchanged","TRUE",TRUE
+"04_marker_expression.csv original rows unchanged","TRUE",TRUE
+"04_parameters: original settings unchanged","TRUE",TRUE
+"panel mean and control background match recomputation (max abs diff)","5.3290705182e-15",TRUE
+"marker expression raw detection matches recomputation (max abs diff)","5.68434188608e-14",TRUE
+"percentage of spots with z > 1 matches spot scores (max abs diff)","4.97379915032e-14",TRUE
+"peak classification, runner-up and focal cluster follow their rules","5 Enriched; 1 Not enriched; 6 Weak",TRUE
+"panel provenance and top-10 overlap follow their rules","15 Extension: no top-10 overlap; 12 Extension: top-10 overlap; 28 Original analysis",TRUE
+"component correlations for scores equal the QC correlations (max abs diff)","0",TRUE
+"interpretation table follows its evidence rules","unresolved: 1,3,5,6,7,8,9,10,11,12",TRUE

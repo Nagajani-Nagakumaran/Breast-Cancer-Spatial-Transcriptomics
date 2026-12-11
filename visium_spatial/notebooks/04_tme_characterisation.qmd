@@ -1,65 +1,49 @@
 ---
 title: "Tumour microenvironment characterisation"
 author: "Nagajani Nagakumaran"
-engine: knitr
-format:
-  html:
-    toc: true
-    code-fold: true
-    code-tools: true
-    fig-dpi: 150
-execute:
-  echo: true
-  warning: true
-  error: false
 ---
 
 ## Data and setup
 
-Regional expression programmes were examined across the 13 Visium clusters using selected epithelial, immune, stromal and functional markers. All 4,898 spots were retained.
+Twelve molecular programmes were scored across the 13 clusters from Notebook 02 to describe the regional composition of the section. Programme scores summarise spot-level mixtures; they do not estimate cell fractions or assign cell types. Scoring settings, coverage and input provenance are given in the [technical appendix](#appendix).
 
 ```{r}
 #| label: setup
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-stopifnot(file.exists(file.path(project_root, "renv.lock")))
-if (!requireNamespace("renv", quietly = TRUE)) source(file.path(project_root, "renv", "activate.R"))
-renv::load(project = project_root)
-suppressPackageStartupMessages({
-  library(Seurat)
-  library(ggplot2)
-  library(dplyr)
-  library(patchwork)
-})
-future::plan(future::sequential)
-paths <- list(processed = file.path(project_root, "data/processed/visium_v2"),
-              results = file.path(project_root, "results/spatial"),
-              main = file.path(project_root, "figures/main"),
-              supplementary = file.path(project_root, "figures/supplementary"))
-for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+source(file.path(project_root, "visium_spatial", "R", "setup.R"))
+source(file.path(project_root, "visium_spatial", "R", "report.R"))
+
 input <- file.path(paths$processed, "02_visium_clustered.rds")
 marker_file <- file.path(paths$results, "03_all_markers.csv")
 stopifnot(file.exists(input), file.exists(marker_file))
 breast <- readRDS(input)
 DefaultAssay(breast) <- "SCT"
 Idents(breast) <- "seurat_clusters"
+check_object(breast)
 clusters <- as.character(sort(as.integer(unique(as.character(Idents(breast))))))
 meta <- breast[[]]
 expr <- LayerData(breast, assay = "SCT", layer = "data")
-markers <- read.csv(marker_file, colClasses = c(cluster = "character"))
-stopifnot(ncol(breast) == 4898L, length(clusters) == 13L,
-          identical(colnames(expr), colnames(breast)),
-          identical(rownames(meta), colnames(breast)),
-          !anyDuplicated(colnames(breast)), !anyDuplicated(rownames(expr)),
-          all(c("seurat_clusters", "flag_any", "nCount_Spatial", "nFeature_Spatial", "percent.mt") %in% names(meta)),
-          is.logical(meta$flag_any), !anyNA(meta$flag_any), sum(meta$flag_any) == 578L,
-          setequal(markers$cluster, clusters), !anyDuplicated(markers[c("cluster", "gene")]))
 labels <- as.character(Idents(breast))
-stopifnot(!anyNA(labels), identical(labels, as.character(meta$seurat_clusters)))
+spot_labels <- setNames(labels, colnames(breast))
+stopifnot(length(clusters) == expected$clusters, identical(colnames(expr), colnames(breast)),
+          !anyDuplicated(rownames(expr)), identical(labels, as.character(meta$seurat_clusters)))
+
+read_results <- function(name) read.csv(file.path(paths$results, name), colClasses = c(cluster = "character"))
+markers <- read_results("03_all_markers.csv")
+top10 <- read_results("03_top10_markers.csv")
+representative <- read_results("03_representative_markers.csv")
+marker_summary_03 <- read_results("03_marker_summary.csv")
+cluster_qc <- read_results("02_cluster_summary.csv")
+stopifnot(setequal(markers$cluster, clusters), !anyDuplicated(markers[c("cluster", "gene")]),
+          all(c("raw_pct.1", "raw_pct.2") %in% names(markers)), setequal(cluster_qc$cluster, clusters))
+
+zscore <- function(x) if (sd(x) > 0) (x - mean(x)) / sd(x) else 0 * x
+italic_list <- function(genes) if (length(genes)) paste0("*", genes, "*", collapse = ", ") else "–"
 ```
 
-## Marker panels
+## Programme panels
 
-The six original panels were retained. Additional short panels were informed by breast atlases ([Kumar et al.](https://doi.org/10.1038/s41586-023-06252-9), [Reed et al.](https://doi.org/10.1038/s41588-024-01688-9), [Wu et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC9044823/)) and the cluster markers in Notebook 03. Hypoxia-associated genes were selected with reference to [published breast cancer signatures](https://pmc.ncbi.nlm.nih.gov/articles/PMC7738636/). These are small exploratory panels, not validated classifiers or full pathway signatures.
+The six panels of the original analysis (`legacy/visium_v1/scripts/04_cluster_annotation.R`) are canonical markers of broad compartments and are unchanged. Six short extension panels were added with reference to breast atlases ([Kumar et al.](https://doi.org/10.1038/s41586-023-06252-9), [Reed et al.](https://doi.org/10.1038/s41588-024-01688-9), [Wu et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC9044823/)) and published hypoxia signatures ([review](https://pmc.ncbi.nlm.nih.gov/articles/PMC7738636/)), but some of their genes are also leading markers of clusters in Notebook 03. The original panels have documented legacy provenance. For extension genes, the table records overlap with Notebook 03 top-10 markers as a potential indicator of circularity, not proof of the original selection rationale. Lack of overlap does not establish literature-only provenance.
 
 ```{r}
 #| label: panels
@@ -87,10 +71,20 @@ programme <- data.frame(
              rep("Exploratory extension", 6)),
   stringsAsFactors = FALSE
 )
-# Keep original definitions and record availability in the SCT assay.
+original_panels <- programme$id[programme$origin != "Exploratory extension"]
+
+top10_hits <- top10 |> group_by(gene) |>
+  summarise(notebook03_top10_clusters = paste(cluster, collapse = ";"), .groups = "drop")
 panel_genes <- bind_rows(lapply(names(panels), function(id) {
   data.frame(id = id, gene = panels[[id]], available = panels[[id]] %in% rownames(expr))
-})) |> left_join(programme, by = "id")
+})) |> left_join(programme, by = "id") |>
+  left_join(top10_hits, by = "gene") |>
+  mutate(notebook03_top10_clusters = coalesce(notebook03_top10_clusters, ""),
+         notebook03_top10 = notebook03_top10_clusters != "",
+         source = case_when(id %in% original_panels ~ "Original analysis",
+                            notebook03_top10 ~ "Extension: top-10 overlap",
+                            TRUE ~ "Extension: no top-10 overlap"))
+
 coverage <- panel_genes |> group_by(id, label, origin) |>
   summarise(requested = n(), available = sum(available),
             missing = paste(gene[!available], collapse = ", "), .groups = "drop") |>
@@ -98,195 +92,344 @@ coverage <- panel_genes |> group_by(id, label, origin) |>
   arrange(match(id, programme$id))
 stopifnot(all(coverage$eligible[coverage$origin == "Original score"]))
 if (any(!coverage$eligible)) warning("Insufficient coverage; skipped: ", paste(coverage$id[!coverage$eligible], collapse = ", "))
-knitr::kable(select(coverage, label, requested, available, missing, eligible),
-             col.names = c("Programme", "Requested", "Available", "Missing genes", "Scored"))
+
+gene_with_source <- function(d) {
+  tag <- ifelse(d$notebook03_top10, paste0("*", d$gene, "*<sup>", d$notebook03_top10_clusters, "</sup>"),
+                paste0("*", d$gene, "*"))
+  paste(tag, collapse = ", ")
+}
+report_table(data.frame(
+  Programme = programme$label,
+  Panel = ifelse(programme$id %in% original_panels, "Original", "Extension"),
+  Genes = vapply(programme$id, function(id) gene_with_source(panel_genes[panel_genes$id == id, ]), character(1)),
+  `Top-10 overlaps` = vapply(programme$id, function(id) sum(panel_genes$notebook03_top10[panel_genes$id == id]), integer(1)),
+  check.names = FALSE),
+  "4.1", "Programme panels. Superscripts give the clusters in which a gene is among the Notebook 03 top-10 markers; overlap identifies potential data dependence rather than verified gene-level selection provenance. All requested genes were scored unless listed in Table 4.A2.",
+  align = c("l", "l", "l", "r"))
 ```
 
 ## Programme scoring
 
-[AddModuleScore](https://satijalab.org/seurat/reference/addmodulescore) was applied separately to each eligible panel using SCT log-corrected expression and expression-matched background genes (24 bins, 100 controls per marker, seed 1). This retains the original scoring settings. Scores were standardised across spots within each programme for visualisation only; neither raw nor standardised scores estimate cell fractions.
+[AddModuleScore](https://satijalab.org/seurat/reference/addmodulescore) was applied separately to each panel with the original settings: SCT log-corrected expression and 100 expression-matched control genes per panel gene, drawn from 24 expression bins (seed 1). The score is the mean expression of the panel genes minus the mean expression of the control genes in each spot. The two components are reported separately: the panel mean, and the control background, obtained exactly as panel mean minus score. Scores were standardised across spots within each programme. Cluster summaries report the mean, median and percentage of spots with a standardised score above 1; these are descriptive.
 
 ```{r}
 #| label: scoring
-#| message: false
 cfg <- list(nbin = 24L, ctrl = 100L, seed = 1L, map_limit = 2.5)
 active <- programme$id[programme$id %in% coverage$id[coverage$eligible]]
-raw <- matrix(NA_real_, nrow = ncol(breast), ncol = length(active),
-              dimnames = list(colnames(breast), active))
+scores <- panel_mean <- matrix(NA_real_, nrow = ncol(breast), ncol = length(active),
+                               dimnames = list(colnames(breast), active))
 for (id in active) {
   genes <- intersect(panels[[id]], rownames(expr))
   prefix <- paste0("module_", id, "_")
   breast <- AddModuleScore(breast, features = list(genes), pool = rownames(expr),
                            assay = "SCT", slot = "data", nbin = cfg$nbin,
                            ctrl = cfg$ctrl, seed = cfg$seed, name = prefix, search = FALSE)
-  raw[, id] <- breast[[]][[paste0(prefix, "1")]]
+  scores[, id] <- breast[[]][[paste0(prefix, "1")]]
+  panel_mean[, id] <- Matrix::colMeans(expr[genes, colnames(breast), drop = FALSE])
 }
-stopifnot(all(is.finite(raw)), all(apply(raw, 2, sd) > 0),
-          identical(rownames(raw), colnames(breast)))
-z <- scale(raw)
+background <- panel_mean - scores
+stopifnot(all(is.finite(scores)), all(apply(scores, 2, sd) > 0),
+          identical(rownames(scores), colnames(breast)), all(is.finite(background)))
+z <- scale(scores)
 stopifnot(all(is.finite(z)))
 for (id in active) breast[[paste0("z_", id)]] <- z[, id]
+
 score_long <- bind_rows(lapply(active, function(id) {
-  data.frame(barcode = rownames(raw), cluster = labels, id = id,
-             score = raw[, id], z_score = z[, id], flagged = meta$flag_any)
-})) |> left_join(programme, by = "id")
+  data.frame(barcode = rownames(scores), cluster = labels, id = id,
+             score = scores[, id], z_score = z[, id], flagged = meta$flag_any)
+})) |> left_join(programme, by = "id") |>
+  mutate(panel_mean = as.vector(panel_mean[, active]), background = as.vector(background[, active]))
+stopifnot(all(abs(score_long$panel_mean - score_long$background - score_long$score) < 1e-12))
+
 score_summary <- score_long |> group_by(id, label, origin, cluster) |>
   summarise(spots = n(), median_score = median(score), mean_score = mean(score),
             q25 = quantile(score, .25), q75 = quantile(score, .75),
-            median_z = median(z_score), mean_z = mean(z_score), .groups = "drop") |>
+            median_z = median(z_score), mean_z = mean(z_score),
+            pct_z_above_1 = 100 * mean(z_score > 1),
+            median_panel_mean = median(panel_mean), median_background = median(background),
+            .groups = "drop") |>
   arrange(match(id, active), match(cluster, clusters))
+```
+
+### Peak clusters and enrichment
+
+The cluster with the highest median standardised score is retained as the numerical peak. A peak is described as enriched only when its median standardised score exceeds 1, so that at least half of its spots lie more than one standard deviation above the section-wide mean; peaks with a median between 0 and 1 are described as weak, and others as not enriched. Programmes concentrated in a minority of spots may not reach this threshold, so the cluster with the largest percentage of spots above 1 is shown as well.
+
+```{r}
+#| label: peaks
 peak <- score_summary |> group_by(id) |>
   arrange(desc(median_z), match(cluster, clusters), .by_group = TRUE) |>
   slice_head(n = 1) |> ungroup() |> arrange(match(id, active))
-knitr::kable(select(peak, label, cluster, median_score, median_z), digits = 3,
-             col.names = c("Programme", "Highest median cluster", "Median score", "Median z-score"))
+runner_up <- score_summary |> group_by(id) |> arrange(desc(median_z), .by_group = TRUE) |>
+  slice(2) |> ungroup() |> select(id, second_cluster = cluster, second_median_z = median_z)
+focal <- score_summary |> group_by(id) |>
+  arrange(desc(pct_z_above_1), match(cluster, clusters), .by_group = TRUE) |>
+  slice_head(n = 1) |> ungroup() |> select(id, focal_cluster = cluster, focal_pct_z_above_1 = pct_z_above_1)
+peak <- peak |> left_join(runner_up, by = "id") |> left_join(focal, by = "id") |>
+  mutate(enrichment = case_when(median_z > 1 ~ "Enriched", median_z > 0 ~ "Weak", TRUE ~ "Not enriched"))
+
+report_table(data.frame(
+  Programme = peak$label,
+  `Peak cluster` = peak$cluster,
+  `Median z` = fmt_num(peak$median_z, 2),
+  `Spots with z > 1 (%)` = fmt_num(peak$pct_z_above_1, 1),
+  `Next cluster (median z)` = paste0(peak$second_cluster, " (", fmt_num(peak$second_median_z, 2), ")"),
+  Classification = peak$enrichment,
+  `Highest fraction with z > 1 (%)` = paste0(peak$focal_cluster, " (", fmt_num(peak$focal_pct_z_above_1, 1), ")"),
+  check.names = FALSE),
+  "4.2", "Numerical peak cluster for each programme, by median standardised score (z), with the cluster containing the largest percentage of spots with z > 1.",
+  align = c("l", "r", "r", "r", "r", "l", "r"))
 ```
 
 ## Spatial distribution
 
 ```{r}
 #| label: spatial-core
-#| message: false
 #| fig-width: 11
 #| fig-height: 8
-#| fig-cap: "Original marker programmes across the tissue. Scores are standardised within each programme; values beyond ±2.5 SD are clipped for display. Histology is shown beneath the spots."
-score_scale <- function() scale_fill_gradient2(low = "#397A91", mid = "#F7F7F7", high = "#B65A25",
+#| fig-cap: "**Figure 4.** Programmes from the original analysis across the tissue. Scores are standardised within each programme; values beyond ±2.5 SD are clipped for display."
+score_scale <- function() scale_fill_gradient2(low = ink, mid = "#F7F7F7", high = accent,
   midpoint = 0, limits = c(-cfg$map_limit, cfg$map_limit), oob = scales::squish,
-  breaks = c(-2, -1, 0, 1, 2), name = "Programme z-score")
+  breaks = c(-2, -1, 0, 1, 2), name = "Programme z-score", guide = colourbar_guide())
 spatial_panel <- function(ids) {
-  if (!length(ids)) return(ggplot() + theme_void() + labs(title = "No eligible panels"))
   plots <- lapply(ids, function(id) {
-    p <- SpatialFeaturePlot(breast, features = paste0("z_", id), images = "breast_cancer",
-                            combine = FALSE, keep.scale = NULL, image.alpha = .35,
-                            pt.size.factor = 2.2, alpha = c(1, 1))[[1]]
-    p + score_scale() + labs(title = programme$label[match(id, programme$id)]) +
-      theme(plot.title = element_text(face = "bold", size = 11),
-            plot.margin = margin(5, 7, 5, 7), legend.position = "bottom")
+    spatial_map(breast, paste0("z_", id), score_scale(), title = programme$label[match(id, programme$id)]) +
+      theme(plot.margin = margin(5, 7, 5, 7))
   })
   (wrap_plots(plots, ncol = 3, guides = "collect") + plot_annotation(tag_levels = "A")) &
     theme(legend.position = "bottom", plot.tag = element_text(face = "bold"))
 }
-figure_core <- spatial_panel(intersect(programme$id[1:6], active))
+figure_core <- spatial_panel(intersect(original_panels, active))
 figure_core
 ```
 
 ```{r}
 #| label: spatial-extensions
-#| message: false
 #| fig-width: 11
 #| fig-height: 8
-#| fig-cap: "Exploratory extension panels, displayed using the same within-programme standardisation. The panels were not selected independently of this dataset."
-figure_extended <- spatial_panel(intersect(programme$id[7:12], active))
+#| fig-cap: "**Figure S9.** Extension programmes, standardised as in Figure 4. Some panel genes are Notebook 03 markers (Table 4.1), so these maps are not independent of the clustering."
+figure_extended <- spatial_panel(setdiff(active, original_panels))
 figure_extended
 ```
 
-## Cluster expression profiles
+## Panel gene expression
+
+Gene-level expression shows which panel genes drive each programme. Colour shows mean SCT-corrected expression standardised across clusters within each gene; dot size shows the percentage of spots with at least one raw UMI, as in Notebook 03.
 
 ```{r}
 #| label: marker-profiles
 #| fig-width: 10
 #| fig-height: 15
-#| fig-cap: "Selected marker genes by cluster. Dot area represents the percentage of spots with nonzero SCT-corrected expression; colour shows log1p mean corrected counts. Genes belonging to several panels are displayed in each relevant panel."
+#| fig-cap: "**Figure S8.** Panel genes by cluster. Colour shows mean SCT-corrected expression standardised across clusters within each gene; dot size shows the percentage of spots with at least one raw UMI. Genes in several panels appear in each."
 used <- filter(panel_genes, available)
-selected <- as.matrix(expr[unique(used$gene), , drop = FALSE])
-stopifnot(all(is.finite(selected)), all(selected >= 0))
-linear <- expm1(selected)
-profile <- bind_rows(lapply(clusters, function(cl) {
-  ix <- labels == cl
-  data.frame(cluster = cl, gene = rownames(linear),
-             log_mean_expression = log1p(rowMeans(linear[, ix, drop = FALSE])),
-             detected_pct = 100 * rowMeans(linear[, ix, drop = FALSE] > 0))
-}))
-dot <- inner_join(used, profile, by = "gene", relationship = "many-to-many")
+profile <- cluster_profile(breast, unique(used$gene), spot_labels, clusters) |>
+  transmute(cluster, gene, log_mean_expression, detected_pct = detected_pct_sct, detected_pct_raw)
+stopifnot(nrow(profile) == length(unique(used$gene)) * length(clusters))
+
+dot <- inner_join(select(used, id, gene, label), profile, by = "gene", relationship = "many-to-many") |>
+  group_by(id, gene) |> mutate(z = zscore(log_mean_expression)) |> ungroup()
 dot$cluster <- factor(dot$cluster, levels = clusters)
 dot$label <- factor(dot$label, levels = programme$label)
-# Unique row identifiers preserve the requested ordering within panels.
-dot$row <- factor(paste(dot$id, dot$gene, sep = "::"),
-                  levels = rev(paste(used$id, used$gene, sep = "::")))
-figure_dot <- ggplot(dot, aes(cluster, row, colour = log_mean_expression, size = detected_pct)) +
-  geom_point() + facet_grid(label ~ ., scales = "free_y", space = "free_y") +
+dot$row <- factor(paste(dot$id, dot$gene, sep = "::"), levels = rev(paste(used$id, used$gene, sep = "::")))
+figure_dot <- ggplot(dot, aes(cluster, row)) +
+  geom_point(aes(colour = z, size = detected_pct_raw)) +
+  facet_grid(label ~ ., scales = "free_y", space = "free_y") +
   scale_y_discrete(labels = function(x) sub("^.*::", "", x)) +
-  scale_colour_viridis_c(name = "Log mean expression") +
-  scale_size_area(name = "Detected spots (%)", limits = c(0, 100),
+  scale_colour_gradient2(low = ink, mid = "grey90", high = accent, midpoint = 0,
+                         name = "Mean expression\n(z-score within gene)", guide = colourbar_guide(40, 3.5)) +
+  scale_size_area(name = "Spots with ≥ 1 raw UMI (%)", limits = c(0, 100),
                   breaks = c(25, 50, 75, 100), max_size = 4.5) +
   labs(x = "Cluster", y = NULL) + theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank(), strip.text.y = element_text(angle = 0, face = "bold", size = 9),
-        legend.position = "bottom", legend.box = "vertical", axis.text.y = element_text(size = 8))
+        legend.position = "bottom", legend.box = "horizontal", axis.text.y = element_text(size = 8, face = "italic"))
 figure_dot
+
+# Marker test results from Notebook 03 for panel genes; missing pairs were not returned.
+evidence <- inner_join(select(used, id, label, gene),
+                       select(markers, cluster, gene, avg_log2FC, pct.1, pct.2, p_val_adj, raw_pct.1, raw_pct.2),
+                       by = "gene", relationship = "many-to-many") |>
+  arrange(match(id, programme$id), match(cluster, clusters), desc(avg_log2FC))
 ```
 
 ## Programme associations and quality control
 
-Score correlations and cluster medians are descriptive. Shared marker genes, mixed-cell spots and spatial dependence can contribute to these associations.
+Programme scores were compared with QC metrics at the spot level. Each score was also split into its panel mean and control background to see which component carries the association. Correlations are descriptive: shared genes, mixed spots and spatial dependence all contribute.
 
 ```{r}
 #| label: associations
-#| fig-width: 12
-#| fig-height: 6
-#| fig-cap: "A, median spot-standardised score in each cluster. B, spot-level Spearman correlations between raw programme scores and QC metrics. Correlations are descriptive and do not establish technical confounding."
 qc_metrics <- data.frame(counts = meta$nCount_Spatial, features = meta$nFeature_Spatial,
                          mitochondrial = meta$percent.mt)
 stopifnot(all(is.finite(as.matrix(qc_metrics))))
-qc_cor <- cor(raw, qc_metrics, method = "spearman")
+qc_cor <- cor(scores, qc_metrics, method = "spearman")
 qc_long <- as.data.frame(as.table(qc_cor), stringsAsFactors = FALSE)
 names(qc_long) <- c("id", "metric", "rho")
 qc_long <- left_join(qc_long, programme, by = "id")
 qc_long$metric_label <- factor(qc_long$metric, levels = names(qc_metrics),
   labels = c("UMI counts", "Detected genes", "Mitochondrial %"))
-score_cor <- as.data.frame(as.table(cor(raw, method = "spearman")), stringsAsFactors = FALSE)
+score_cor <- as.data.frame(as.table(cor(scores, method = "spearman")), stringsAsFactors = FALSE)
 names(score_cor) <- c("programme_1", "programme_2", "rho")
 flag_summary <- score_long |> group_by(id, label, cluster, flagged) |>
   summarise(spots = n(), median_score = median(score), median_z = median(z_score), .groups = "drop") |>
   arrange(match(id, active), match(cluster, clusters), flagged)
-# Retain marker evidence from Notebook 03; missing pairs were not returned by its test.
-evidence <- inner_join(select(used, id, label, gene),
-                       select(markers, cluster, gene, avg_log2FC, pct.1, pct.2, p_val_adj),
-                       by = "gene", relationship = "many-to-many") |>
-  arrange(match(id, programme$id), match(cluster, clusters), desc(avg_log2FC))
+
+components <- list(score = scores, panel_mean = panel_mean, background = background)
+component_cor <- bind_rows(lapply(names(components), function(comp) {
+  r <- cor(components[[comp]], qc_metrics, method = "spearman")
+  data.frame(id = rep(rownames(r), ncol(r)), component = comp, metric = rep(colnames(r), each = nrow(r)),
+             rho = as.vector(r))
+})) |> left_join(select(programme, id, label), by = "id")
+umi_cor <- data.frame(id = active,
+                      score = cor(scores, qc_metrics$counts, method = "spearman")[, 1],
+                      panel_mean = cor(panel_mean, qc_metrics$counts, method = "spearman")[, 1],
+                      background = cor(background, qc_metrics$counts, method = "spearman")[, 1])
+background_dominant <- umi_cor$id[abs(umi_cor$background) > abs(umi_cor$panel_mean)]
+
+report_table(data.frame(
+  Programme = programme$label[match(umi_cor$id, programme$id)],
+  Score = fmt_num(umi_cor$score, 2), `Panel mean` = fmt_num(umi_cor$panel_mean, 2),
+  `Control background` = fmt_num(umi_cor$background, 2),
+  `Score vs mitochondrial fraction` = fmt_num(qc_cor[umi_cor$id, "mitochondrial"], 2),
+  check.names = FALSE),
+  "4.3", "Spearman correlations of programme scores and their components with UMI counts per spot, and of scores with mitochondrial transcript fraction. Component correlations help describe possible contributions to score–depth associations; Spearman correlations are not additive and do not establish causation.",
+  align = c("l", "r", "r", "r", "r"))
+
+# Co-occurrence of hypoxia and matrix programmes where both peak in the same cluster.
+shared_peak <- with(peak, cluster[id == "hypoxia"] == cluster[id == "matrix"])
+if (isTRUE(shared_peak)) {
+  pair_cluster <- peak$cluster[peak$id == "hypoxia"]
+  ix <- labels == pair_cluster
+  high_h <- z[ix, "hypoxia"] > 1; high_m <- z[ix, "matrix"] > 1
+  pair <- list(cluster = pair_cluster, spots = sum(ix), both = sum(high_h & high_m),
+               expected = sum(high_h) * sum(high_m) / sum(ix),
+               rho = cor(scores[ix, "hypoxia"], scores[ix, "matrix"], method = "spearman"))
+}
+```
+
+```{r}
+#| label: figure-associations
+#| fig-width: 15
+#| fig-height: 6.5
+#| fig-cap: "**Figure S10.** (A) Median standardised programme score in each cluster. (B) Spearman correlations between programme scores and QC metrics. (C) Spearman correlations of each score and its two components with UMI counts. Correlations are descriptive."
 heat_theme <- theme_minimal(base_size = 11) +
-  theme(panel.grid = element_blank(), legend.position = "bottom", plot.title = element_text(face = "bold"))
+  theme(panel.grid = element_blank(), legend.position = "bottom", plot.title = element_text(face = "bold", size = 11))
+rho_scale <- scale_fill_gradient2(low = ink, mid = "white", high = accent, midpoint = 0, limits = c(-1, 1),
+                                  name = "Spearman ρ", guide = colourbar_guide(35, 3.5))
 heat <- mutate(score_summary, cluster = factor(cluster, levels = clusters),
                label = factor(label, levels = rev(programme$label)))
 p1 <- ggplot(heat, aes(cluster, label, fill = median_z)) + geom_tile(colour = "white", linewidth = .2) +
   score_scale() + labs(x = "Cluster", y = NULL, title = "Cluster programme profiles") + heat_theme
 qc_heat <- mutate(qc_long, label = factor(label, levels = rev(programme$label)))
 p2 <- ggplot(qc_heat, aes(metric_label, label, fill = rho)) + geom_tile(colour = "white", linewidth = .2) +
-  geom_text(aes(label = sprintf("%.2f", rho)), size = 3) +
-  scale_fill_gradient2(low = "#B65A25", mid = "white", high = "#397A91", midpoint = 0,
-                       limits = c(-1, 1), name = "Spearman rho") +
-  labs(x = NULL, y = NULL, title = "Associations with QC") + heat_theme +
+  geom_text(aes(label = sprintf("%.2f", rho)), size = 3) + rho_scale +
+  labs(x = NULL, y = NULL, title = "Scores and QC metrics") + heat_theme +
   theme(axis.text.x = element_text(angle = 25, hjust = 1), axis.text.y = element_blank())
-figure_associations <- (p1 + p2 + plot_layout(widths = c(1.65, 1))) +
+comp_heat <- component_cor |> filter(metric == "counts") |>
+  mutate(label = factor(label, levels = rev(programme$label)),
+         component = factor(component, levels = names(components),
+                            labels = c("Score", "Panel mean", "Control background")))
+p3 <- ggplot(comp_heat, aes(component, label, fill = rho)) + geom_tile(colour = "white", linewidth = .2) +
+  geom_text(aes(label = sprintf("%.2f", rho)), size = 3) + rho_scale +
+  labs(x = NULL, y = NULL, title = "Components and UMI counts") + heat_theme +
+  theme(axis.text.x = element_text(angle = 25, hjust = 1), axis.text.y = element_blank())
+figure_associations <- (p1 + p2 + p3 + plot_layout(widths = c(1.65, 1, 1), guides = "keep")) +
   plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold"))
 figure_associations
 ```
 
+## Provisional cluster interpretation
+
+Each cluster is summarised by its enriched programmes (median z > 1), its representative markers from Notebook 03 and its QC characteristics. A provisional description is given only where programme enrichment supports it; other clusters are left unresolved. Descriptions refer to programmes in mixed spots, not to cell types. Unresolved under this median-based rule does not imply an absence of biologically informative markers or focal programme expression. Representative markers provide additional context but need not independently validate a programme.
+
+```{r}
+#| label: interpretation
+overall_flagged <- 100 * sum(cluster_qc$flagged) / sum(cluster_qc$spots)
+enriched <- score_summary |> filter(median_z > 1) |> group_by(cluster) |>
+  arrange(desc(median_z), .by_group = TRUE) |>
+  summarise(enriched_programmes = paste(label, collapse = "; "), .groups = "drop")
+rep_genes <- representative |> group_by(cluster) |>
+  summarise(representative_markers = paste(gene, collapse = ", "), .groups = "drop")
+interpretation <- data.frame(cluster = clusters) |>
+  left_join(select(cluster_qc, cluster, spots, median_counts, median_mt, flagged_pct, flagged_min2_pct), by = "cluster") |>
+  left_join(select(marker_summary_03, cluster, median_sct_pct1, median_raw_pct1), by = "cluster") |>
+  left_join(enriched, by = "cluster") |> left_join(rep_genes, by = "cluster") |>
+  mutate(enriched_programmes = coalesce(enriched_programmes, ""),
+         representative_markers = coalesce(representative_markers, ""),
+         qc_associated = flagged_pct >= 2 * overall_flagged,
+         provisional = case_when(
+           representative_markers == "" ~ "Unresolved: no representative marker selected under the Notebook 03 rule",
+           enriched_programmes == "" ~ "Unresolved: no enriched programme",
+           TRUE ~ paste("Spots enriched for", tolower(enriched_programmes), "programmes")),
+         provisional = ifelse(qc_associated, paste0(provisional, "; QC-associated"), provisional))
+
+report_table(data.frame(
+  Cluster = interpretation$cluster,
+  Spots = fmt_int(interpretation$spots),
+  `Enriched programmes (median z > 1)` = ifelse(interpretation$enriched_programmes == "", "–", interpretation$enriched_programmes),
+  `Representative markers` = vapply(strsplit(interpretation$representative_markers, ", "), function(g) italic_list(g[g != ""]), character(1)),
+  `Median UMI counts` = fmt_count(interpretation$median_counts),
+  `Flagged (%)` = fmt_num(interpretation$flagged_pct, 1),
+  `Marker detection, SCT vs raw (%)` = paste(fmt_num(100 * interpretation$median_sct_pct1, 0), "vs", fmt_num(100 * interpretation$median_raw_pct1, 0)),
+  `Provisional description` = interpretation$provisional,
+  check.names = FALSE),
+  "4.4", "Evidence for each cluster. Marker detection is the median in-cluster detection across the cluster's returned markers (Notebook 03, Table 3.1). Clusters are labelled QC-associated when their flagged fraction is at least twice the section-wide fraction.",
+  align = c("l", "r", "l", "l", "r", "r", "r", "l"))
+
+qc_clusters <- interpretation[interpretation$qc_associated, ]
+unresolved <- interpretation$cluster[grepl("^Unresolved", interpretation$provisional)]
+focal_diff <- peak[peak$focal_cluster != peak$cluster, ]
+```
+
 ## Results
 
-The table of peak cluster medians and marker profiles provides candidate regional annotations. QC-associated differences should be interpreted alongside the original counts and mitochondrial fractions. No hard cell-type assignments are made: each spot may contain several cell types, and these short panels cannot establish malignancy, CAF identity, tissue oxygenation or cell fractions. Filtering sensitivity is reserved for Notebook 06.
+`r sum(peak$enrichment == "Enriched")` of `r nrow(peak)` programmes were enriched in their peak cluster (`r paste0(peak$label[peak$enrichment == "Enriched"], " in cluster ", peak$cluster[peak$enrichment == "Enriched"], collapse = "; ")`; Table 4.2). For `r paste(peak$label[peak$enrichment != "Enriched"], collapse = ", ")`, the numerical peak did not meet this criterion and is not interpreted as cluster-level enrichment. `r if (nrow(focal_diff)) paste0("For ", paste0(focal_diff$label, " (peak ", focal_diff$cluster, ", highest fraction with z > 1 in cluster ", focal_diff$focal_cluster, ", ", fmt_num(focal_diff$focal_pct_z_above_1, 1), "%)", collapse = "; "), ", the cluster ranking depends on whether median score or the proportion above the descriptive threshold is used.") else "For every programme, the median peak also had the largest percentage of spots with z > 1."`
+
+`r if (exists("pair")) paste0("Hypoxia and matrix remodelling programmes both peaked in cluster ", pair$cluster, ". Within this cluster the Spearman correlation between their scores was ", fmt_num(pair$rho, 2), ", and ", fmt_int(pair$both), " spots scored above 1 for both, compared with ", fmt_num(pair$expected, 0), " expected if high scores occurred independently.", " These are descriptive comparisons, not a test of independence; spatial dependence and other shared influences remain possible.") else ""`
+
+Scores of `r paste(programme$label[match(umi_cor$id[umi_cor$score < -0.3], programme$id)], collapse = ", ")` were negatively correlated with UMI counts (ρ < −0.3; Table 4.3). In `r length(background_dominant)` of `r nrow(umi_cor)` programmes the control background was more strongly correlated with depth than the panel mean, highlighting the potential contribution of background subtraction to score–depth associations, without establishing its causal contribution.
+
+Clusters `r paste(qc_clusters$cluster, collapse = ", ")` were QC-associated (Table 4.4). `r if ("11" %in% interpretation$cluster) with(interpretation[interpretation$cluster == "11", ], paste0("Cluster 11 had a median of ", fmt_count(median_counts), " UMIs per spot, ", fmt_num(flagged_pct, 1), "% flagged spots and median marker detection of ", fmt_num(100 * median_sct_pct1, 1), "% in SCT-corrected but ", fmt_num(100 * median_raw_pct1, 1), "% in raw counts, and no representative marker; its identity is unresolved.")) else ""` `r if ("10" %in% interpretation$cluster) with(interpretation[interpretation$cluster == "10", ], paste0("Cluster 10 had a median mitochondrial transcript fraction of ", fmt_num(median_mt, 2), "% and ", fmt_num(flagged_pct, 1), "% flagged spots; its provisional description should be read with that context.")) else ""` The persistence of these clusters after QC filtering is assessed in Notebook 06. Overall, `r length(unresolved)` of `r length(clusters)` clusters remain unresolved.
+
+### Limitations
+
+Panels are short and partly informed by the same data, so enrichment in clusters whose markers were used to build a panel is expected. Programme scores depend on the expression-matched background and on SCT correction, and they do not estimate cell fractions. The enrichment threshold is a descriptive convention. All results come from a single section.
 
 ## Export
 
 ```{r}
 #| label: export
-parameters <- data.frame(parameter = c(names(cfg), "assay", "slot", "pool", "min_genes", "min_coverage", "input_md5", "marker_md5"),
+parameters <- data.frame(parameter = c(names(cfg), "assay", "slot", "pool", "min_genes", "min_coverage", "input_md5", "marker_md5",
+                                       "enrichment_rule", "qc_associated_rule"),
   value = c(as.character(unlist(cfg)), "SCT", "data", "All SCT data features", "2", "0.6",
-            unname(tools::md5sum(input)), unname(tools::md5sum(marker_file))))
-outputs <- list(parameters = parameters, panels = panel_genes, panel_coverage = coverage,
-                spot_scores = score_long, cluster_scores = score_summary, peak_clusters = peak,
-                marker_expression = profile, marker_evidence = evidence,
-                qc_correlations = qc_long, programme_correlations = score_cor, flag_summary = flag_summary)
-for (name in names(outputs)) write.csv(outputs[[name]],
-  file.path(paths$results, paste0("04_", name, ".csv")), row.names = FALSE)
-ggsave(file.path(paths$main, "figure_04_spatial_programmes.png"), figure_core,
-       width = 11, height = 8, units = "in", dpi = 300, bg = "white")
-ggsave(file.path(paths$supplementary, "figure_S08_programme_markers.png"), figure_dot,
-       width = 10, height = 15, units = "in", dpi = 300, bg = "white")
-ggsave(file.path(paths$supplementary, "figure_S09_exploratory_programmes.png"), figure_extended,
-       width = 11, height = 8, units = "in", dpi = 300, bg = "white")
-ggsave(file.path(paths$supplementary, "figure_S10_programme_associations.png"), figure_associations,
-       width = 12, height = 6, units = "in", dpi = 300, bg = "white")
+            unname(tools::md5sum(input)), unname(tools::md5sum(marker_file)),
+            "median z > 1 enriched; 0 < median z <= 1 weak", "flagged fraction >= 2 x section-wide"))
+write_tables(list(parameters = parameters, panels = panel_genes, panel_coverage = coverage,
+                  spot_scores = score_long, cluster_scores = score_summary, peak_clusters = peak,
+                  marker_expression = profile, marker_evidence = evidence,
+                  qc_correlations = qc_long, programme_correlations = score_cor, flag_summary = flag_summary,
+                  component_qc_correlations = component_cor, cluster_interpretation = interpretation),
+             prefix = "04_")
+save_figure(figure_core, "figure_04_spatial_programmes.png", 11, 8, dir = paths$main)
+save_figure(figure_dot, "figure_S08_programme_markers.png", 10, 15)
+save_figure(figure_extended, "figure_S09_exploratory_programmes.png", 11, 8)
+save_figure(figure_associations, "figure_S10_programme_associations.png", 15, 6.5)
 saveRDS(breast, file.path(paths$processed, "04_visium_programmes.rds"))
-writeLines(trimws(capture.output(sessionInfo()), which = "right"),
-           file.path(paths$results, "04_sessionInfo.txt"))
+write_session("04_")
 ```
+
+## Appendix: technical provenance {#appendix .unnumbered}
+
+```{r}
+#| label: appendix
+report_table(data.frame(
+  Setting = c("Scoring method", "Expression data", "Control pool", "Expression bins", "Control genes per panel gene",
+              "Seed", "Minimum genes per panel", "Minimum panel coverage", "Map display limit (z)"),
+  Value = c("Seurat AddModuleScore", "SCT log-corrected (`data`)", "All SCT genes", cfg$nbin, cfg$ctrl,
+            cfg$seed, 2, "60%", paste0("±", cfg$map_limit))),
+  "4.A1", "Scoring settings, unchanged from the original analysis.", align = c("l", "r"))
+
+report_table(data.frame(Programme = coverage$label, Requested = coverage$requested, Available = coverage$available,
+                        Missing = ifelse(coverage$missing == "", "–", coverage$missing), Scored = yes_no(coverage$eligible)),
+             "4.A2", "Panel coverage in the SCT assay.", align = c("l", "r", "r", "l", "r"))
+```
+
+Input checksums: `02_visium_clustered.rds` `r unname(tools::md5sum(input))`; `03_all_markers.csv` `r unname(tools::md5sum(marker_file))`.
