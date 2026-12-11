@@ -1,77 +1,52 @@
 ---
 title: "Cluster markers and molecular characterisation"
 author: "Nagajani Nagakumaran"
-engine: knitr
-format:
-  html:
-    toc: true
-    code-fold: true
-    code-tools: true
-    fig-dpi: 150
-execute:
-  echo: true
-  warning: true
-  error: false
 ---
 
 ## Data and setup
 
-Cluster-enriched genes were identified in the 13 transcriptional groups from Notebook 02. Expression profiles and spatial maps were used to examine molecular heterogeneity, with particular attention to QC-associated clusters.
+Cluster-enriched genes were identified for the 13 transcriptional clusters from Notebook 02. Marker detection is reported from raw UMI counts as well as SCT-corrected counts, because the two differ systematically with sequencing depth. Test settings, detection diagnostics and the comparison with the original analysis are given in the [technical appendix](#appendix).
 
 ```{r}
 #| label: setup
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-stopifnot(file.exists(file.path(project_root, "renv.lock")))
-if (!requireNamespace("renv", quietly = TRUE)) source(file.path(project_root, "renv", "activate.R"))
-renv::load(project = project_root)
-suppressPackageStartupMessages({
-  library(Seurat)
-  library(ggplot2)
-  library(dplyr)
-  library(patchwork)
-})
-future::plan(future::sequential)
-set.seed(42)
-paths <- list(processed = file.path(project_root, "data/processed/visium_v2"),
-              results = file.path(project_root, "results/spatial"),
-              main = file.path(project_root, "figures/main"),
-              supplementary = file.path(project_root, "figures/supplementary"))
-for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+source(file.path(project_root, "visium_spatial", "R", "setup.R"))
+source(file.path(project_root, "visium_spatial", "R", "report.R"))
+
 input <- file.path(paths$processed, "02_visium_clustered.rds")
 stopifnot(file.exists(input))
 breast <- readRDS(input)
 DefaultAssay(breast) <- "SCT"
 Idents(breast) <- "seurat_clusters"
+check_object(breast)
 clusters <- as.character(sort(as.integer(unique(as.character(Idents(breast))))))
 labels <- as.character(Idents(breast))
+spot_labels <- setNames(labels, colnames(breast))
 expr <- LayerData(breast, assay = "SCT", layer = "data")
-stopifnot(ncol(breast) == 4898L, length(clusters) == 13L,
-          !anyNA(labels), !anyDuplicated(colnames(breast)),
-          identical(colnames(expr), colnames(breast)),
-          identical(rownames(breast[[]]), colnames(breast)),
-          is.logical(breast$flag_any), !anyNA(breast$flag_any),
-          sum(breast$flag_any) == 578L)
+raw <- LayerData(breast, assay = "Spatial", layer = "counts")
+stopifnot(length(clusters) == expected$clusters, !anyNA(labels),
+          identical(colnames(expr), colnames(breast)), identical(colnames(raw), colnames(breast)),
+          all(rownames(expr) %in% rownames(raw)))
 qc <- read.csv(file.path(paths$results, "02_cluster_summary.csv"), colClasses = c(cluster = "character"))
 stopifnot(setequal(qc$cluster, clusters), !anyDuplicated(qc$cluster),
           all(qc$spots[match(clusters, qc$cluster)] == as.integer(table(factor(labels, levels = clusters)))))
-research_theme <- theme_classic(base_size = 11) +
-  theme(plot.title = element_text(face = "bold", size = 11),
-        axis.title = element_text(size = 10), legend.title = element_text(size = 9))
+
+zscore <- function(x) if (sd(x) > 0) (x - mean(x)) / sd(x) else 0 * x
+italic_list <- function(genes) if (length(genes)) paste0("*", genes, "*", collapse = ", ") else "–"
 ```
 
 ## Cluster markers
 
-The original [Seurat Wilcoxon workflow](https://satijalab.org/seurat/reference/findallmarkers) was retained (one-versus-rest; SCT data; positive markers; minimum detected fraction 0.25; log2 fold change threshold 0.25). Seurat's Bonferroni-adjusted p-values are retained, but marker ranking is descriptive: spots are spatially dependent and the clusters were derived from the same expression data.
+The original [Seurat Wilcoxon workflow](https://satijalab.org/seurat/reference/findallmarkers) was retained: each cluster against all other spots, SCT log-corrected expression, positive markers only, a minimum detected fraction of 0.25 and a log2 fold-change threshold of 0.25. Bonferroni-adjusted p-values are reported, but marker ranking is descriptive: spots are spatially dependent, and the clusters were defined from the same expression data.
 
 ```{r}
 #| label: markers
-#| message: false
 cfg <- list(min_pct = 0.25, logfc = 0.25, return_p = 0.01, adjusted_p = 0.05,
             top_n = 10L, heatmap_n = 3L, seed = 42L)
 markers <- FindAllMarkers(breast, assay = "SCT", slot = "data", test.use = "wilcox",
-                         only.pos = TRUE, min.pct = cfg$min_pct,
-                         logfc.threshold = cfg$logfc, return.thresh = cfg$return_p,
-                         random.seed = cfg$seed, verbose = FALSE)
+                          only.pos = TRUE, min.pct = cfg$min_pct,
+                          logfc.threshold = cfg$logfc, return.thresh = cfg$return_p,
+                          random.seed = cfg$seed, verbose = FALSE)
 required <- c("gene", "cluster", "avg_log2FC", "pct.1", "pct.2", "p_val", "p_val_adj")
 stopifnot(all(required %in% names(markers)), nrow(markers) > 0L)
 markers$cluster <- as.character(markers$cluster)
@@ -86,6 +61,40 @@ markers <- markers |> mutate(detection_delta = pct.1 - pct.2,
                             grepl("^RP[SL][0-9]", gene) ~ "Ribosomal protein",
                             TRUE ~ "Other")) |>
   arrange(match(cluster, clusters), desc(avg_log2FC), desc(detection_delta), gene)
+```
+
+### Raw and SCT-corrected detection
+
+Seurat's `pct.1` and `pct.2` are the fractions of spots in and outside the cluster with nonzero SCT-corrected expression, and the `min.pct` filter is applied to these values before testing. SCT-corrected counts estimate expression at the median sequencing depth, so a spot with fewer UMIs than the median can have nonzero corrected values for genes with no observed UMI, and a deeper spot can have the reverse. The same fractions were therefore computed from raw UMI counts, rounded to three decimals as in Seurat, and the `min.pct` criterion was re-evaluated on them for every returned marker row. Genes removed by the SCT-based filter before testing were not assessed.
+
+```{r}
+#| label: detection
+cluster_size <- setNames(as.vector(table(factor(labels, levels = clusters))), clusters)
+cluster_indicator <- Matrix::t(Matrix::fac2sparse(factor(labels, levels = clusters)))
+
+# Spots with a nonzero value, per gene and cluster.
+detected_by_cluster <- function(m, genes) {
+  b <- m[genes, colnames(breast), drop = FALSE]
+  stopifnot(inherits(b, "dgCMatrix"))
+  b@x <- as.numeric(b@x > 0)
+  out <- as.matrix(b %*% cluster_indicator)
+  dimnames(out) <- list(genes, clusters)
+  out
+}
+marker_pct <- function(det) {
+  n_in <- det[cbind(markers$gene, markers$cluster)]
+  n_all <- unname(rowSums(det)[markers$gene])
+  size <- unname(cluster_size[markers$cluster])
+  list(pct1 = round(n_in / size, 3), pct2 = round((n_all - n_in) / (ncol(breast) - size), 3))
+}
+marker_genes <- unique(markers$gene)
+sct_check <- marker_pct(detected_by_cluster(expr, marker_genes))
+sct_pct_diff <- max(abs(c(sct_check$pct1 - markers$pct.1, sct_check$pct2 - markers$pct.2)))
+raw_pct <- marker_pct(detected_by_cluster(raw, marker_genes))
+markers <- markers |>
+  mutate(raw_pct.1 = raw_pct$pct1, raw_pct.2 = raw_pct$pct2,
+         raw_detection_delta = raw_pct.1 - raw_pct.2,
+         passes_min_pct_raw = pmax(raw_pct.1, raw_pct.2) >= cfg$min_pct)
 
 # Rank adjusted-p-filtered markers by effect size; detection difference breaks ties.
 top_markers <- markers |> filter(passes_adjusted_p) |> group_by(cluster) |>
@@ -94,23 +103,79 @@ top_markers <- markers |> filter(passes_adjusted_p) |> group_by(cluster) |>
 stopifnot(setequal(top_markers$cluster, clusters))
 marker_summary <- markers |> group_by(cluster) |>
   summarise(returned = n(), passing_adjusted_p = sum(passes_adjusted_p),
-            median_log2fc = median(avg_log2FC), .groups = "drop") |>
+            median_log2fc = median(avg_log2FC),
+            failing_raw_min_pct = sum(!passes_min_pct_raw),
+            failing_raw_min_pct_pct = 100 * mean(!passes_min_pct_raw),
+            median_sct_pct1 = median(pct.1), median_raw_pct1 = median(raw_pct.1), .groups = "drop") |>
   arrange(match(cluster, clusters))
-knitr::kable(marker_summary, digits = 2,
-  col.names = c("Cluster", "Returned markers", "Adjusted p < 0.05", "Median log2 fold change"))
+
+report_table(data.frame(Cluster = marker_summary$cluster,
+                        `Returned markers` = fmt_int(marker_summary$returned),
+                        `Adjusted p < 0.05` = fmt_int(marker_summary$passing_adjusted_p),
+                        `Median log2 fold change` = fmt_num(marker_summary$median_log2fc, 2),
+                        `Median in-cluster detection, SCT (%)` = fmt_num(100 * marker_summary$median_sct_pct1, 1),
+                        `Median in-cluster detection, raw (%)` = fmt_num(100 * marker_summary$median_raw_pct1, 1),
+                        `Below min.pct on raw counts` = fmt_n_pct(marker_summary$failing_raw_min_pct,
+                                                                  marker_summary$failing_raw_min_pct_pct),
+                        check.names = FALSE),
+             "3.1", "Returned markers per cluster. The last column counts returned rows in which neither the in-cluster nor the out-of-cluster raw detection fraction reaches 0.25, as n (% of returned rows).",
+             align = c("l", rep("r", 6)))
 ```
 
 ```{r}
-#| label: leading-markers
+#| label: spot-detection
+sct_counts <- LayerData(breast, assay = "SCT", layer = "counts")
+stopifnot(identical(colnames(sct_counts), colnames(breast)))
+spot_detection <- data.frame(spot = colnames(breast), cluster = labels, umi = breast$nCount_Spatial,
+                             raw_detected = Matrix::colSums(raw[rownames(sct_counts), colnames(breast)] > 0),
+                             sct_detected = Matrix::colSums(sct_counts > 0), row.names = NULL)
+spot_detection$difference <- spot_detection$sct_detected - spot_detection$raw_detected
+depth_decile <- dplyr::ntile(spot_detection$umi, 10)
+low_depth_diff <- median(spot_detection$difference[depth_decile == 1])
+high_depth_diff <- median(spot_detection$difference[depth_decile == 10])
+rm(sct_counts)
+```
+
+### Representative markers
+
+Representative markers were chosen by detection specificity in raw counts: among markers with adjusted p < 0.05, genes were ranked by the difference between the in-cluster and out-of-cluster fractions of spots with at least one raw UMI. This favours genes observed in many spots of the cluster and few elsewhere, without a fixed detection cut-off. Each gene was assigned to the cluster where this difference was largest, and the top three per cluster were kept; only genes with a positive difference were eligible. The original selection by fold change is shown alongside for comparison.
+
+```{r}
+#| label: representative
+representative_n <- 3L
+representative <- markers |>
+  filter(passes_adjusted_p, raw_detection_delta > 0) |>
+  group_by(gene) |> arrange(desc(raw_detection_delta), desc(avg_log2FC), .by_group = TRUE) |>
+  slice_head(n = 1) |> ungroup() |>
+  group_by(cluster) |> arrange(desc(raw_detection_delta), desc(avg_log2FC), gene, .by_group = TRUE) |>
+  slice_head(n = representative_n) |> mutate(rank = row_number()) |> ungroup() |>
+  arrange(match(cluster, clusters), rank)
+short_clusters <- setdiff(clusters, names(which(table(representative$cluster) == representative_n)))
+changed_clusters <- sum(vapply(clusters, function(cl) !setequal(
+  representative$gene[representative$cluster == cl],
+  top_markers$gene[top_markers$cluster == cl & top_markers$rank <= 3]), logical(1)))
+
 leading <- top_markers |> filter(rank <= 3) |>
   group_by(cluster) |> summarise(genes = paste(gene, collapse = ", "), .groups = "drop") |>
   arrange(match(cluster, clusters))
-knitr::kable(arrange(leading, match(cluster, clusters)), col.names = c("Cluster", "Leading markers"))
+
+describe_marker <- function(d) {
+  if (!nrow(d)) return("–")
+  paste0("*", d$gene, "* (", fmt_num(100 * d$raw_pct.1, 0), " vs ", fmt_num(100 * d$raw_pct.2, 0), ")",
+         collapse = ", ")
+}
+report_table(data.frame(
+  Cluster = clusters,
+  `Largest fold change` = vapply(clusters, function(cl) italic_list(top_markers$gene[top_markers$cluster == cl & top_markers$rank <= 3]), character(1)),
+  `Representative: raw detection in vs outside cluster (%)` = vapply(clusters, function(cl) describe_marker(representative[representative$cluster == cl, ]), character(1)),
+  check.names = FALSE),
+  "3.2", "Markers selected by fold change (original analysis) and by raw detection specificity. Both selections use markers with adjusted p < 0.05.",
+  align = c("l", "l", "l"))
 ```
 
 ## Expression profiles
 
-Cluster means are calculated on the linear scale of SCT-corrected counts and then log-transformed. The heatmap uses gene-wise z-scores across cluster means; the dot plot reports unscaled log mean expression and the percentage of spots with nonzero SCT-corrected expression.
+Cluster means are calculated on the linear scale of SCT-corrected counts and then log-transformed. In the dot plots, colour shows each gene's mean expression standardised across the 13 clusters, so colours compare clusters within a gene, not genes with each other. Dot size shows the percentage of spots with at least one raw UMI.
 
 ```{r}
 #| label: profiles
@@ -120,83 +185,97 @@ panel <- data.frame(programme = rep(c("Epithelial", "Immune", "Stromal"), each =
 panel$available <- panel$gene %in% rownames(expr)
 if (any(!panel$available)) warning("Unavailable panel genes: ", paste(panel$gene[!panel$available], collapse = ", "))
 heatmap_genes <- unique(top_markers$gene[top_markers$rank <= cfg$heatmap_n])
-profile_genes <- unique(c(heatmap_genes, panel$gene[panel$available]))
+profile_genes <- unique(c(heatmap_genes, panel$gene[panel$available], representative$gene))
 stopifnot(all(profile_genes %in% rownames(expr)), any(panel$available))
-# Densify only the small selected gene panel, not the full assay.
-selected <- as.matrix(expr[profile_genes, , drop = FALSE])
-stopifnot(all(is.finite(selected)), all(selected >= 0))
-linear <- expm1(selected)
-profile <- bind_rows(lapply(clusters, function(cl) {
-  ix <- labels == cl
-  data.frame(cluster = cl, gene = profile_genes,
-             log_mean_expression = log1p(rowMeans(linear[, ix, drop = FALSE])),
-             detected_pct = 100 * rowMeans(linear[, ix, drop = FALSE] > 0))
-}))
-profile$cluster <- factor(profile$cluster, levels = clusters)
+
+profile <- cluster_profile(breast, profile_genes, spot_labels, clusters) |>
+  transmute(cluster = factor(cluster, levels = clusters), gene, log_mean_expression,
+            detected_pct = detected_pct_sct, detected_pct_raw)
+stopifnot(nrow(profile) == length(profile_genes) * length(clusters))
+
+# Gene-wise z-scores for the original fold-change selection (exported for comparison).
 heat <- profile |> filter(gene %in% heatmap_genes) |> group_by(gene) |>
-  mutate(z = if (sd(log_mean_expression) > 0) (log_mean_expression - mean(log_mean_expression)) / sd(log_mean_expression) else 0) |>
-  ungroup()
+  mutate(z = zscore(log_mean_expression)) |> ungroup()
 heat$gene <- factor(heat$gene, levels = rev(heatmap_genes))
+
+figure_markers <- profile |> filter(gene %in% representative$gene) |> group_by(gene) |>
+  mutate(z = zscore(log_mean_expression)) |> ungroup() |>
+  left_join(transmute(representative, gene, marker_cluster = factor(cluster, levels = clusters)), by = "gene")
+figure_markers$gene <- factor(figure_markers$gene, levels = rev(representative$gene))
+
+marker_dotplot <- function(d, facet) {
+  ggplot(d, aes(cluster, gene)) +
+    geom_point(aes(size = detected_pct_raw, colour = z)) +
+    facet_grid(rows = vars(.data[[facet]]), scales = "free_y", space = "free_y") +
+    scale_colour_gradient2(low = ink, mid = "grey90", high = accent, midpoint = 0,
+                           name = "Mean expression\n(z-score within gene)", guide = colourbar_guide(40, 3.5)) +
+    scale_size_area(name = "Spots with ≥ 1 raw UMI (%)", max_size = 6, limits = c(0, 100),
+                    breaks = c(25, 50, 75, 100)) +
+    labs(x = "Cluster", y = NULL) + theme_minimal(base_size = 11) +
+    theme(panel.grid.minor = element_blank(), axis.text.y = element_text(face = "italic", size = 9),
+          strip.text.y = element_text(face = "bold", angle = 0), legend.position = "bottom",
+          legend.box = "horizontal", legend.title = element_text(size = 9))
+}
 ```
 
 ```{r}
-#| label: marker-heatmap
-#| fig-width: 8
-#| fig-height: 10
-#| fig-cap: "Top three adjusted-p-filtered positive markers per cluster, ranked by log2 fold change and deduplicated across clusters. Colours show gene-wise z-scores of log mean corrected expression across the 13 clusters."
-figure_heat <- ggplot(heat, aes(cluster, gene, fill = z)) +
-  geom_tile(colour = "white", linewidth = .15) +
-  scale_fill_gradient2(low = "#397A91", mid = "white", high = "#B65A25", midpoint = 0,
-                       name = "Expression z-score") +
-  labs(x = "Cluster", y = NULL) + theme_minimal(base_size = 11) +
-  theme(panel.grid = element_blank(), axis.text.y = element_text(size = 9), legend.position = "bottom")
-figure_heat
+#| label: figure-markers
+#| fig-width: 8.5
+#| fig-height: 11
+#| fig-cap: "**Figure 3.** Representative markers for each cluster, selected by raw detection specificity (Table 3.2). Rows are grouped by the cluster each gene represents. Colour shows mean SCT-corrected expression standardised across clusters within each gene; dot size shows the percentage of spots with at least one raw UMI."
+figure_marker_dots <- marker_dotplot(figure_markers, "marker_cluster")
+figure_marker_dots
 ```
 
 ```{r}
-#| label: marker-dotplot
-#| fig-width: 9
-#| fig-height: 6
-#| fig-cap: "Selected epithelial, immune and stromal markers from the original analysis. Dot size represents nonzero corrected expression; colour represents log mean SCT-corrected counts."
-dot <- inner_join(profile, filter(panel, available), by = "gene")
-dot$programme <- factor(dot$programme, levels = unique(panel$programme))
-dot$gene <- factor(dot$gene, levels = rev(panel$gene))
-figure_dot <- ggplot(dot, aes(cluster, gene, colour = log_mean_expression, size = detected_pct)) +
-  geom_point() + facet_grid(programme ~ ., scales = "free_y", space = "free_y") +
-  scale_colour_viridis_c(name = "Log mean expression", option = "D") +
-  scale_size_area(name = "Detected spots (%)", max_size = 6, limits = c(0, 100), breaks = c(25, 50, 75, 100)) +
-  labs(x = "Cluster", y = NULL) + theme_minimal(base_size = 11) +
-  theme(panel.grid.minor = element_blank(), strip.text.y = element_text(face = "bold"),
-        legend.position = "bottom", legend.box = "vertical")
-figure_dot
+#| label: figure-detection
+#| fig-width: 13
+#| fig-height: 6.5
+#| fig-cap: "**Figure S5.** (A) Difference between the number of genes with nonzero SCT-corrected counts and with at least one raw UMI in each spot, across the 20,227 genes of the SCT assay, against raw UMI count. The dashed vertical line marks the median UMI count. (B) Canonical epithelial, immune and stromal markers from the original analysis, displayed as in Figure 3."
+p_depth <- ggplot(spot_detection, aes(umi, difference, colour = cluster)) +
+  geom_hline(yintercept = 0, colour = "grey40") +
+  geom_vline(xintercept = median(spot_detection$umi), linetype = "dashed", colour = "grey40") +
+  geom_point(size = .6, alpha = .7) +
+  scale_x_log10(labels = scales::label_comma()) +
+  scale_colour_manual(values = cluster_palette(clusters), breaks = clusters, name = "Cluster") +
+  guides(colour = guide_legend(override.aes = list(size = 2.5, alpha = 1), ncol = 2)) +
+  labs(title = "Corrected minus raw gene detection", x = "UMI counts per spot (log scale)",
+       y = "Genes detected: SCT − raw") + research_theme
+
+panel_dots <- inner_join(profile, filter(panel, available), by = "gene") |>
+  group_by(gene) |> mutate(z = zscore(log_mean_expression)) |> ungroup()
+panel_dots$programme <- factor(panel_dots$programme, levels = unique(panel$programme))
+panel_dots$gene <- factor(panel_dots$gene, levels = rev(panel$gene))
+p_panel <- marker_dotplot(panel_dots, "programme") + labs(title = "Canonical markers") +
+  theme(plot.title = element_text(face = "bold", size = 11), legend.box = "vertical")
+
+figure_detection <- (p_depth | p_panel) + plot_layout(widths = c(1.15, 1)) +
+  plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold", size = 12))
+figure_detection
 ```
 
 ## Spatial localisation
 
-The original 12 marker genes are shown in UMAP and tissue coordinates. Each gene uses its own expression scale, held constant between its two maps.
+The 12 canonical markers are shown on the tissue section and in UMAP space. Each gene has its own colour scale, shared between its two maps.
 
 ```{r}
 #| label: spatial-markers
-#| message: false
 #| fig-width: 12
 #| fig-height: 10
-#| fig-cap: "Spatial distribution of selected marker genes. Colour denotes log1p SCT-corrected counts; scales vary between genes."
+#| fig-cap: "**Figure S6.** Spatial distribution of canonical marker genes. Colour shows log-transformed SCT-corrected counts; scales differ between genes."
 genes <- panel$gene[panel$available]
-limits <- setNames(lapply(genes, function(g) c(0, max(selected[g, ], 1e-8))), genes)
-spatial <- SpatialFeaturePlot(breast, features = genes, images = "breast_cancer",
-                              pt.size.factor = 1.6, combine = FALSE, keep.scale = "feature")
-stopifnot(length(spatial) == length(genes))
-for (i in seq_along(genes)) {
-  g <- genes[i]
-  spatial[[i]] <- spatial[[i]] +
-    scale_fill_viridis_c(option = "D", limits = limits[[g]], name = "Log expression",
-      breaks = scales::breaks_pretty(n = 3), guide = guide_colourbar(title.position = "top",
-        title.hjust = .5, barwidth = grid::unit(25, "mm"), barheight = grid::unit(3, "mm"))) +
-    labs(title = g, x = NULL, y = NULL) +
-    theme(plot.title = element_text(face = "bold", size = 11), legend.position = "bottom",
-          legend.title = element_text(size = 8), legend.text = element_text(size = 8))
+panel_expr <- as.matrix(expr[genes, , drop = FALSE])
+limits <- setNames(lapply(genes, function(g) c(0, max(panel_expr[g, ], 1e-8))), genes)
+gene_scale <- function(g, aesthetic = "fill") {
+  scale <- if (aesthetic == "fill") scale_fill_viridis_c else scale_colour_viridis_c
+  scale(option = "D", limits = limits[[g]], name = "Log expression",
+        breaks = scales::breaks_pretty(n = 3), guide = colourbar_guide(25, 3))
 }
-figure_spatial <- wrap_plots(spatial, ncol = 4)
+spatial_plots <- lapply(genes, function(g) {
+  spatial_map(breast, g, gene_scale(g), title = g) +
+    theme(plot.title = element_text(face = "bold.italic", size = 11), legend.text = element_text(size = 8))
+})
+figure_spatial <- wrap_plots(spatial_plots, ncol = 4)
 figure_spatial
 ```
 
@@ -204,49 +283,117 @@ figure_spatial
 #| label: umap-markers
 #| fig-width: 12
 #| fig-height: 9
-#| fig-cap: "Expression of the same markers in UMAP space. Each gene uses the same limits as its spatial map. Higher expression is plotted last."
+#| fig-cap: "**Figure S7.** Expression of the canonical markers in UMAP space, with the same colour limits as Figure S6. Spots with higher expression are drawn last."
 embedding <- Embeddings(breast, "umap")
 stopifnot(identical(rownames(embedding), colnames(breast)), all(is.finite(embedding)))
 umap_plots <- lapply(genes, function(g) {
-  d <- data.frame(x = embedding[, 1], y = embedding[, 2], value = selected[g, ])
+  d <- data.frame(x = embedding[, 1], y = embedding[, 2], value = panel_expr[g, ])
   d <- d[order(d$value), ]
   ggplot(d, aes(x, y, colour = value)) + geom_point(size = .35) + coord_equal() +
-    scale_colour_viridis_c(option = "D", limits = limits[[g]], name = "Log expression",
-      breaks = scales::breaks_pretty(n = 3), guide = guide_colourbar(title.position = "top",
-        title.hjust = .5, barwidth = grid::unit(25, "mm"), barheight = grid::unit(3, "mm"))) +
+    gene_scale(g, "colour") +
     labs(title = g, x = "UMAP 1", y = "UMAP 2") + research_theme +
-    theme(legend.position = "bottom", legend.title = element_text(size = 8),
-          legend.text = element_text(size = 8), axis.text = element_text(size = 8))
+    theme(plot.title = element_text(face = "bold.italic", size = 11), legend.position = "bottom",
+          legend.title = element_text(size = 8), legend.text = element_text(size = 8),
+          axis.text = element_text(size = 8))
 })
 figure_umap <- wrap_plots(umap_plots, ncol = 4)
 figure_umap
 ```
 
-## QC-associated clusters
+## Markers of QC-associated clusters
 
-Marker profiles are considered alongside spot quality. Mitochondrial and ribosomal-protein genes among the top markers are reported descriptively; neither their presence nor QC flag frequency alone establishes a technical artefact.
+Marker profiles are considered alongside spot quality. Mitochondrial and ribosomal-protein genes among the top markers are reported descriptively; neither their presence nor a high flagged fraction alone establishes a technical artefact.
 
 ```{r}
 #| label: qc-markers
+qc_original <- qc[c("cluster", "spots", "median_counts", "median_features", "median_mt", "flagged", "flagged_pct")]
 marker_qc <- top_markers |> group_by(cluster) |>
   summarise(top_markers = n(), mitochondrial = sum(gene_category == "Mitochondrial"),
             ribosomal = sum(gene_category == "Ribosomal protein"),
-            leading_genes = paste(head(gene, 5), collapse = ", "), .groups = "drop")
-qc_markers <- left_join(qc, marker_qc, by = "cluster") |> arrange(desc(flagged_pct))
+            leading_genes = paste(head(gene, 5), collapse = ", "),
+            top_failing_raw_min_pct = sum(!passes_min_pct_raw), .groups = "drop")
+qc_markers <- left_join(qc_original, marker_qc, by = "cluster") |>
+  left_join(marker_summary[c("cluster", "failing_raw_min_pct_pct")], by = "cluster") |>
+  arrange(desc(flagged_pct))
 stopifnot(!anyNA(qc_markers$top_markers))
-knitr::kable(select(qc_markers, cluster, spots, flagged_pct, median_counts, median_mt,
-                   mitochondrial, ribosomal, leading_genes), digits = 2,
-  col.names = c("Cluster", "Spots", "Flagged (%)", "Median UMIs", "Median MT (%)",
-                "MT markers", "Ribosomal markers", "Leading genes"))
+
+report_table(data.frame(Cluster = qc_markers$cluster,
+                        `Flagged spots (%)` = fmt_num(qc_markers$flagged_pct, 1),
+                        `Median UMI counts` = fmt_count(qc_markers$median_counts),
+                        `Returned markers below raw min.pct (%)` = fmt_num(qc_markers$failing_raw_min_pct_pct, 1),
+                        `Top 10 below raw min.pct` = qc_markers$top_failing_raw_min_pct,
+                        `Mitochondrial / ribosomal in top 10` = paste(qc_markers$mitochondrial, "/", qc_markers$ribosomal),
+                        check.names = FALSE),
+             "3.3", "Marker characteristics by cluster, ordered by the percentage of QC-flagged spots (any criterion; Notebook 02, Table 2.8).",
+             align = c("l", rep("r", 5)))
+
 ```
 
-## Baseline comparison
+## Results
 
-The optional comparison uses the barcode-aligned cluster contingency table from Notebook 02 to map baseline labels to current labels. Marker membership and effect sizes are compared before the new adjusted-p filter.
+FindAllMarkers returned `r fmt_int(nrow(markers))` positive cluster–gene pairs, of which `r fmt_int(sum(markers$passes_adjusted_p))` had adjusted p < 0.05 (Table 3.1). All returned marker rows met the equivalent raw-count minimum detection criterion in at least one of the two comparison groups. This does not establish that detection was high within each associated cluster, or that genes excluded before testing would remain excluded under a raw-count filter.
+
+SCT-corrected detection differed systematically with sequencing depth (Figure S5A). In the lowest-depth decile, the median difference between corrected and raw gene detection was `r fmt_int(low_depth_diff)` genes per spot, compared with `r fmt_int(high_depth_diff)` in the highest-depth decile. Corrected detection should therefore be distinguished from directly observed transcript detection.
+
+Selection by raw detection specificity produced 36 representative markers across 12 clusters (Table 3.2). Cluster 11 had no representative markers under the specified selection rule. Its median in-cluster detection across returned markers was 88.1% using SCT-corrected counts but only 11.1% using raw counts. Together with its low median UMI count and high QC-flagged fraction (87.4%), this warrants caution when interpreting its biological identity.
+
+Compartment-level interpretation using molecular programmes and gene-level evidence follows in Notebook 04. The sensitivity of clustering to QC filtering is assessed in Notebook 06.
+
+### Limitations
+
+Markers are defined relative to all other spots of a single section, and the Wilcoxon test treats spatially dependent spots as independent. Because clusters were derived from the same expression data, adjusted p-values are not inferential. The raw-count `min.pct` assessment covers only returned markers; genes excluded before testing were not re-tested. Spots contain several cells, so markers describe spot-level mixtures rather than cell types.
+
+## Export
 
 ```{r}
-#| label: baseline
-baseline_file <- file.path(project_root, "results/all_cluster_markers.csv")
+#| label: export
+parameters <- data.frame(
+  parameter = c(names(cfg), "assay", "layer", "test", "only_positive", "input_md5", "presto_available",
+                "representative_n", "representative_ranking", "raw_detection_layer"),
+  value = c(as.character(unlist(cfg)), "SCT", "data", "wilcox", "TRUE", unname(tools::md5sum(input)),
+            as.character(requireNamespace("presto", quietly = TRUE)),
+            representative_n, "raw_detection_delta", "Spatial counts"))
+write_tables(list(parameters = parameters, all_markers = markers, top10_markers = top_markers,
+                  marker_summary = marker_summary, leading_markers = leading, marker_panel = panel,
+                  cluster_expression = profile, heatmap_values = heat, qc_marker_summary = qc_markers,
+                  representative_markers = representative, figure_markers = figure_markers,
+                  spot_detection = spot_detection),
+             prefix = "03_")
+save_figure(figure_marker_dots, "figure_03_cluster_markers.png", 8.5, 11, dir = paths$main)
+save_figure(figure_detection, "figure_S05_marker_dotplot.png", 13, 6.5)
+save_figure(figure_spatial, "figure_S06_spatial_markers.png", 12, 10)
+save_figure(figure_umap, "figure_S07_umap_markers.png", 12, 9)
+write_session("03_")
+```
+
+## Appendix: technical provenance {#appendix .unnumbered}
+
+```{r}
+#| label: appendix-parameters
+report_table(data.frame(
+  Setting = c("Test", "Comparison", "Expression data", "Direction", "Minimum detected fraction (min.pct)",
+              "Log2 fold-change threshold", "Unadjusted p returned below", "Adjusted p threshold for selection",
+              "Top markers per cluster (fold change)", "Representative markers per cluster", "Random seed"),
+  Value = c("Wilcoxon rank-sum", "Each cluster against all other spots", "SCT log-corrected (`data`)",
+            "Positive markers only", cfg$min_pct, cfg$logfc, cfg$return_p, cfg$adjusted_p,
+            cfg$top_n, representative_n, cfg$seed)),
+  "3.A1", "Marker test settings.", align = c("l", "l"))
+
+report_table(data.frame(
+  Diagnostic = c("Returned marker rows", "Maximum difference between recomputed and reported SCT detection fractions",
+                 "Spearman correlation of SCT and raw in-cluster detection", "Spots with more SCT- than raw-detected genes"),
+  Value = c(fmt_int(nrow(markers)), format(sct_pct_diff, digits = 3),
+            fmt_num(cor(markers$pct.1, markers$raw_pct.1, method = "spearman"), 3),
+            fmt_n_pct(sum(spot_detection$difference > 0), 100 * mean(spot_detection$difference > 0)))),
+  "3.A2", "Detection diagnostics. Recomputing Seurat's SCT detection fractions with the same code used for raw counts checks that the two are computed identically.",
+  align = c("l", "r"))
+```
+
+The original analysis (`legacy/visium_v1/results/all_cluster_markers.csv`) is compared with the current markers after mapping cluster labels through the barcode-aligned contingency table from Notebook 02.
+
+```{r}
+#| label: appendix-baseline
+baseline_file <- file.path(paths$legacy, "results", "all_cluster_markers.csv")
 contingency_file <- file.path(paths$results, "02_baseline_cluster_contingency.csv")
 comparison <- data.frame(status = "Baseline files unavailable", baseline_rows = NA_integer_,
   current_rows = nrow(markers), common = NA_integer_, jaccard = NA_real_, max_abs_log2fc_diff = NA_real_,
@@ -275,36 +422,15 @@ if (file.exists(baseline_file) && file.exists(contingency_file)) {
                                                (paired$p_val_adj_new < cfg$adjusted_p)) else NA_real_)
   } else comparison$status <- "Cluster correspondence not one-to-one; comparison skipped"
 }
-knitr::kable(comparison, digits = 8, col.names = c("Status", "Baseline rows", "Current rows", "Common",
-  "Jaccard", "Max log2FC difference", "Max adjusted p difference", "Adjusted-p agreement"))
-```
+write_tables(list(baseline_comparison = comparison), prefix = "03_")
 
-## Results
-
-The analysis returned `r format(nrow(markers), big.mark = ',')` positive cluster–gene pairs, of which `r format(sum(markers$passes_adjusted_p), big.mark = ',')` passed the adjusted-p threshold. Cluster `r qc_markers$cluster[1]` had the largest flagged fraction (`r round(qc_markers$flagged_pct[1], 1)`%). Marker profiles inform the compartment-level interpretation in Notebook 04; the effect of QC filtering is assessed in Notebook 06. These associations are specific to a single tissue section and do not establish cell identities or patient-level differential expression.
-
-## Export
-
-```{r}
-#| label: export
-parameters <- data.frame(parameter = c(names(cfg), "assay", "layer", "test", "only_positive", "input_md5", "presto_available"),
-  value = c(as.character(unlist(cfg)), "SCT", "data", "wilcox", "TRUE", unname(tools::md5sum(input)),
-            as.character(requireNamespace("presto", quietly = TRUE))))
-outputs <- list(parameters = parameters, all_markers = markers, top10_markers = top_markers,
-                marker_summary = marker_summary, leading_markers = leading, marker_panel = panel,
-                cluster_expression = profile, heatmap_values = heat, qc_marker_summary = qc_markers,
-                baseline_comparison = comparison)
-for (name in names(outputs)) {
-  write.csv(outputs[[name]], file.path(paths$results, paste0("03_", name, ".csv")), row.names = FALSE)
-}
-ggsave(file.path(paths$main, "figure_03_cluster_markers.png"), figure_heat,
-       width = 8, height = 10, units = "in", dpi = 300, bg = "white")
-ggsave(file.path(paths$supplementary, "figure_S05_marker_dotplot.png"), figure_dot,
-       width = 9, height = 6, units = "in", dpi = 300, bg = "white")
-ggsave(file.path(paths$supplementary, "figure_S06_spatial_markers.png"), figure_spatial,
-       width = 12, height = 10, units = "in", dpi = 300, bg = "white")
-ggsave(file.path(paths$supplementary, "figure_S07_umap_markers.png"), figure_umap,
-       width = 12, height = 9, units = "in", dpi = 300, bg = "white")
-writeLines(trimws(capture.output(sessionInfo()), which = "right"),
-           file.path(paths$results, "03_sessionInfo.txt"))
+report_table(data.frame(
+  Quantity = c("Status", "Original marker rows", "Current marker rows", "Rows in common", "Jaccard index",
+               "Maximum log2 fold-change difference", "Maximum adjusted p difference",
+               "Agreement on adjusted p < 0.05"),
+  Value = c(comparison$status, fmt_int(comparison$baseline_rows), fmt_int(comparison$current_rows),
+            fmt_int(comparison$common), fmt_num(comparison$jaccard, 4),
+            format(comparison$max_abs_log2fc_diff, digits = 3), format(comparison$max_abs_adjusted_p_diff, digits = 3),
+            fmt_pct(100 * comparison$adjusted_p_agreement, 1))),
+  "3.A3", "Agreement with the original marker table.", align = c("l", "r"))
 ```
