@@ -29,7 +29,7 @@ if (stage == "post" && !glm_available) stop("glmGamPoi is not installed: the 'po
 tol <- 1e-10
 n_spots <- 4898L
 processed <- file.path(project_root, "data/processed/visium_v2")
-out_dir <- file.path(project_root, "results/validation")
+out_dir <- file.path(project_root, "results/spatial/validation")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 out_file <- function(name) file.path(out_dir, paste0("sct_check_", stage, "_", name, ".csv"))
 
