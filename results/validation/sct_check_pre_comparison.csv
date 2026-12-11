@@ -1,0 +1,11 @@
+"stage","configuration","quantity","members","nonfinite_match","max_abs_diff","detail","pass","gated"
+"pre","native_v2","variable_features",TRUE,NA,NA,"overlap 3000/3000",TRUE,TRUE
+"pre","native_v2","pearson_residuals",TRUE,NA,0,"3000 x 4898",TRUE,TRUE
+"pre","native_v2","corrected_counts",TRUE,NA,0,"20227 x 4898",TRUE,TRUE
+"pre","native_v2","log_corrected_expression",TRUE,NA,0,"20227 x 4898",TRUE,TRUE
+"pre","native_v2","gene_parameters",TRUE,TRUE,0,"detection_rate;gmean;variance;residual_mean;residual_variance;theta;(Intercept);log_umi;step1_theta;step1_(Intercept);step1_log_umi",TRUE,TRUE
+"pre","explicit_nb_offset","variable_features",TRUE,NA,NA,"overlap 3000/3000",TRUE,TRUE
+"pre","explicit_nb_offset","pearson_residuals",TRUE,NA,0,"3000 x 4898",TRUE,TRUE
+"pre","explicit_nb_offset","corrected_counts",TRUE,NA,0,"20227 x 4898",TRUE,TRUE
+"pre","explicit_nb_offset","log_corrected_expression",TRUE,NA,0,"20227 x 4898",TRUE,TRUE
+"pre","explicit_nb_offset","gene_parameters",TRUE,TRUE,0,"detection_rate;gmean;variance;residual_mean;residual_variance;theta;(Intercept);log_umi;step1_theta;step1_(Intercept);step1_log_umi",TRUE,TRUE
