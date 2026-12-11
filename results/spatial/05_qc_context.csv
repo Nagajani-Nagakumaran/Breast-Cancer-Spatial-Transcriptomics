@@ -1,0 +1,4 @@
+"metric","moran_i_neighbour","moran_i_idw","pct_screened_genes_below"
+"UMI counts",0.815964123995663,0.420373887694994,99.5
+"Detected genes",0.826455412022141,0.432310489643679,99.6
+"Mitochondrial transcripts (%)",0.771692875584328,0.396055974022055,98.8

@@ -1,0 +1,21 @@
+"check","value","pass"
+"05_graph_summary.csv unchanged","TRUE",TRUE
+"05_global_moran.csv unchanged","TRUE",TRUE
+"05_top50.csv unchanged","TRUE",TRUE
+"05_baseline_comparison.csv unchanged","TRUE",TRUE
+"05_baseline_gene_comparison.csv unchanged","TRUE",TRUE
+"05_coordinates.csv unchanged","TRUE",TRUE
+"05_selected_spatial.csv original columns unchanged","TRUE",TRUE
+"05_summary.csv original columns unchanged","TRUE",TRUE
+"05_reference_validation: original inverse-distance rows unchanged","TRUE",TRUE
+"05_parameters: original settings unchanged","TRUE",TRUE
+"neighbour graph degrees match exported degrees","TRUE",TRUE
+"neighbour Moran's I matches dense recomputation (max abs diff)","5.55111512313e-16",TRUE
+"neighbour statistic and p-value match ape for MGP","5.91748872125e-14",TRUE
+"neighbour statistic and p-value match ape for FLT4","1.14491749414e-16",TRUE
+"neighbour BH, ranks and positive flags consistent","TRUE",TRUE
+"inverse-distance raw and BH log probabilities consistent","TRUE",TRUE
+"inverse-distance columns of the neighbour table equal the original screen","TRUE",TRUE
+"ranking agreement recomputed","rho 0.9823; top50 36",TRUE
+"candidate log-scale neighbour I and ranks consistent","5.55111512313e-16",TRUE
+"QC context consistent with selected features and the screen","TRUE",TRUE

@@ -1,2 +1,2 @@
-"tested_hvg","positive_bh_hvg","negative_bh_hvg","candidate_genes_local_bh","programmes_local_bh","min_permutation_p"
-1000,1000,0,8,12,5e-04
+"tested_hvg","positive_bh_hvg","negative_bh_hvg","candidate_genes_local_bh","programmes_local_bh","min_permutation_p","positive_bh_neighbour","negative_bh_neighbour","underflow_idw","underflow_neighbour"
+1000,1000,0,8,12,5e-04,1000,0,621,357
