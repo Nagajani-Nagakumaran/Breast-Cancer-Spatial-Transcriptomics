@@ -1,2 +1,2 @@
-"status","spots","baseline_clusters","current_clusters","ari"
-"Barcode-aligned comparison",4898,13,13,1
+"status","spots","baseline_clusters","current_clusters","ari","identical_labels"
+"Barcode-aligned comparison",4898,13,13,1,TRUE

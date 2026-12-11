@@ -1,0 +1,37 @@
+"check","value","pass"
+"checkpoint object checksum","df2c916d84874b4e894325f04fe9885c",TRUE
+"barcodes identical","TRUE",TRUE
+"raw Spatial counts identical","0",TRUE
+"SCT Pearson residuals (max abs diff)","0",TRUE
+"SCT corrected counts (max abs diff)","0",TRUE
+"SCT log-corrected expression (max abs diff)","0",TRUE
+"variable features identical (order included)","TRUE",TRUE
+"SCT gene parameters (max abs diff)","0",TRUE
+"SCT model arguments differ only in flavour and availability check","glmGamPoi_check;vst.flavor",TRUE
+"cluster labels and levels identical","TRUE",TRUE
+"cluster ARI","1",TRUE
+"shared nearest-neighbour graph (max abs diff)","0",TRUE
+"PCA scores (max abs diff)","0",TRUE
+"PCA loadings (max abs diff)","0",TRUE
+"PCA standard deviations (max abs diff)","0",TRUE
+"UMAP coordinates (max abs diff)","0",TRUE
+"original metadata columns unchanged","TRUE",TRUE
+"added metadata columns are those from Notebook 01","flag_min2;qc_flag_level",TRUE
+"02_variable_genes.csv unchanged","TRUE",TRUE
+"02_pca_variance.csv unchanged","TRUE",TRUE
+"02_pca_loadings.csv unchanged","TRUE",TRUE
+"02_pca_qc_correlations.csv unchanged","TRUE",TRUE
+"02_sct_warnings.csv unchanged","TRUE",TRUE
+"02_sct_warning_log.txt unchanged","TRUE",TRUE
+"02_cluster_summary: original columns unchanged","TRUE",TRUE
+"02_spot_clusters: original columns unchanged","TRUE",TRUE
+"02_normalisation: quantitative rows unchanged","TRUE",TRUE
+"02_parameters: primary parameters unchanged","TRUE",TRUE
+"02_baseline_comparison: original columns unchanged","TRUE",TRUE
+"02_baseline_cluster_contingency unchanged","TRUE",TRUE
+"spot embeddings: barcodes and clusters aligned with object","TRUE",TRUE
+"spot embeddings: PC1-PC10 and UMAP match object (max abs diff)","5.3290705182e-14",TRUE
+"cluster flag counts match spot-level flags","TRUE",TRUE
+"flag totals (low counts, low genes, high mito, any, two or more)","194;267;349;578;214",TRUE
+"cluster colours are the fixed palette","TRUE",TRUE
+"stored SCT model: nb_offset fitted on all spots","TRUE",TRUE
