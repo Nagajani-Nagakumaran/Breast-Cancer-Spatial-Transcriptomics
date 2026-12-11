@@ -1,0 +1,18 @@
+"check","value","pass"
+"input_manifest.csv unchanged","TRUE",TRUE
+"qc_spot_metrics.csv unchanged","TRUE",TRUE
+"qc_summary.csv unchanged","TRUE",TRUE
+"qc_thresholds.csv unchanged","TRUE",TRUE
+"qc_correlations.csv unchanged","TRUE",TRUE
+"qc_flag_summary: original four rows unchanged","TRUE",TRUE
+"qc_retention_summary: original five rows unchanged","TRUE",TRUE
+"flag_min2 equals flag_n >= 2","TRUE",TRUE
+"flag_min2 spots","214",TRUE
+"flag_any spots","578",TRUE
+"combinations cover all spots","4898",TRUE
+"barcodes identical","TRUE",TRUE
+"genes identical","TRUE",TRUE
+"raw counts identical","0",TRUE
+"original metadata columns unchanged","TRUE",TRUE
+"added metadata columns","flag_min2;qc_flag_level",TRUE
+"tissue coordinates identical","0",TRUE

@@ -16,8 +16,8 @@ attached base packages:
 [1] stats     graphics  grDevices datasets  utils     methods   base
 
 other attached packages:
-[1] patchwork_1.3.2    dplyr_1.2.1        ggplot2_4.0.3      Seurat_5.5.1
-[5] SeuratObject_5.4.0 sp_2.2-4
+[1] patchwork_1.3.2    dplyr_1.2.1        ggplot2_4.0.3      Matrix_1.7-6
+[5] Seurat_5.5.1       SeuratObject_5.4.0 sp_2.2-4
 
 loaded via a namespace (and not attached):
   [1] deldir_2.0-4           pbapply_1.7-5          gridExtra_2.3.1
@@ -36,15 +36,15 @@ loaded via a namespace (and not attached):
  [40] lmtest_0.9-40          scattermore_1.2        Rcpp_1.1.2
  [43] knitr_1.52             tensor_1.5.1           future.apply_1.21.0
  [46] zoo_1.9-1              sctransform_0.4.3      httpuv_1.6.17
- [49] Matrix_1.7-6           splines_4.6.2          igraph_2.3.4
- [52] tidyselect_1.2.1       abind_1.4-8            yaml_2.3.12
- [55] spatstat.random_3.5-2  codetools_0.2-20       miniUI_0.1.2
- [58] spatstat.explore_3.8-5 listenv_1.1.0          lattice_0.23-1
- [61] tibble_3.3.1           plyr_1.8.9             withr_3.0.3
- [64] shiny_1.15.0           S7_1.0.1               ROCR_1.0-12
- [67] evaluate_1.0.5         Rtsne_0.17             future_1.83.0
- [70] fastDummies_1.7.6      survival_3.8-12        polyclip_1.10-7
- [73] fitdistrplus_1.2-6     pillar_1.11.1          KernSmooth_2.23-27
+ [49] splines_4.6.2          igraph_2.3.4           tidyselect_1.2.1
+ [52] abind_1.4-8            yaml_2.3.12            spatstat.random_3.5-2
+ [55] codetools_0.2-20       miniUI_0.1.2           spatstat.explore_3.8-5
+ [58] listenv_1.1.0          lattice_0.23-1         tibble_3.3.1
+ [61] plyr_1.8.9             withr_3.0.3            shiny_1.15.0
+ [64] S7_1.0.1               ROCR_1.0-12            evaluate_1.0.5
+ [67] Rtsne_0.17             future_1.83.0          fastDummies_1.7.6
+ [70] survival_3.8-12        polyclip_1.10-7        fitdistrplus_1.2-6
+ [73] pillar_1.11.1          BiocManager_1.30.27    KernSmooth_2.23-27
  [76] renv_1.3.1             plotly_4.12.1          generics_0.1.4
  [79] RcppHNSW_0.7.0         scales_1.4.0           globals_0.20.0
  [82] xtable_1.8-8           glue_1.8.1             tools_4.6.2
