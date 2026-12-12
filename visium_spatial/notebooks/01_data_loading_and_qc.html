@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Nagajani Nagakumaran">
+
+<title>Spatial quality control of human breast cancer tissue</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="01_data_loading_and_qc_files/libs/clipboard/clipboard.min.js"></script>
+<script src="01_data_loading_and_qc_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="01_data_loading_and_qc_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="01_data_loading_and_qc_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="01_data_loading_and_qc_files/libs/quarto-html/popper.min.js"></script>
+<script src="01_data_loading_and_qc_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="01_data_loading_and_qc_files/libs/quarto-html/anchor.min.js"></script>
+<link href="01_data_loading_and_qc_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="01_data_loading_and_qc_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="01_data_loading_and_qc_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="01_data_loading_and_qc_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="01_data_loading_and_qc_files/libs/bootstrap/bootstrap-d810fe5d1f469bef6b79ccfc92b725b8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+<link rel="stylesheet" href="../../styles/report.css">
+</head>
+
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Contents</h2>
+   
+  <ul class="collapse">
+  <li><a href="#data-and-setup" id="toc-data-and-setup" class="nav-link active" data-scroll-target="#data-and-setup"><span class="header-section-number">1</span> Data and setup</a></li>
+  <li><a href="#quality-control-metrics" id="toc-quality-control-metrics" class="nav-link" data-scroll-target="#quality-control-metrics"><span class="header-section-number">2</span> Quality control metrics</a></li>
+  <li><a href="#spatial-distribution-of-qc-metrics" id="toc-spatial-distribution-of-qc-metrics" class="nav-link" data-scroll-target="#spatial-distribution-of-qc-metrics"><span class="header-section-number">3</span> Spatial distribution of QC metrics</a></li>
+  <li><a href="#results-and-spot-retention" id="toc-results-and-spot-retention" class="nav-link" data-scroll-target="#results-and-spot-retention"><span class="header-section-number">4</span> Results and spot retention</a></li>
+  <li><a href="#export" id="toc-export" class="nav-link" data-scroll-target="#export"><span class="header-section-number">5</span> Export</a></li>
+  <li><a href="#appendix" id="toc-appendix" class="nav-link" data-scroll-target="#appendix">Appendix: technical provenance</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<div class="quarto-title-block"><div><h1 class="title">Spatial quality control of human breast cancer tissue</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Nagajani Nagakumaran </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="data-and-setup" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="data-and-setup"><span class="header-section-number">1</span> Data and setup</h2>
+<p>Spot-level quality control (QC) of a single invasive ductal carcinoma section from the <a href="https://www.10xgenomics.com/datasets/human-breast-cancer-visium-fresh-frozen-whole-transcriptome-1-standard">10x Genomics Visium breast cancer dataset</a> (2022; Space Ranger 1.3.0; CC BY 4.0). Input files and checksums are listed in the <a href="#appendix">technical provenance appendix</a>.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>project_root <span class="ot">&lt;-</span> <span class="fu">normalizePath</span>(<span class="fu">Sys.getenv</span>(<span class="st">"QUARTO_PROJECT_DIR"</span>, <span class="at">unset =</span> <span class="fu">getwd</span>()), <span class="at">mustWork =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="fu">file.path</span>(project_root, <span class="st">"visium_spatial"</span>, <span class="st">"R"</span>, <span class="st">"setup.R"</span>))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="fu">file.path</span>(project_root, <span class="st">"visium_spatial"</span>, <span class="st">"R"</span>, <span class="st">"report.R"</span>))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>metric_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">counts =</span> <span class="st">"UMI counts per spot"</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                  <span class="at">features =</span> <span class="st">"Detected genes per spot"</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                  <span class="at">percent_mt =</span> <span class="st">"Mitochondrial transcript fraction (%)"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>flag_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">flag_low_counts =</span> <span class="st">"Low UMI counts"</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>                <span class="at">flag_low_features =</span> <span class="st">"Low gene complexity"</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>                <span class="at">flag_high_mt =</span> <span class="st">"Elevated mitochondrial transcript fraction"</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>                <span class="at">flag_any =</span> <span class="st">"Any QC criterion"</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>                <span class="at">flag_min2 =</span> <span class="st">"Two or more QC criteria"</span>)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>level_colours <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Unflagged"</span> <span class="ot">=</span> <span class="st">"#BFBFBF"</span>, <span class="st">"One criterion"</span> <span class="ot">=</span> <span class="st">"#E69F00"</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>                   <span class="st">"Two or more criteria"</span> <span class="ot">=</span> accent)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>matrix_file <span class="ot">&lt;-</span> <span class="st">"Visium_Human_Breast_Cancer_filtered_feature_bc_matrix.h5"</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">file.exists</span>(<span class="fu">file.path</span>(paths<span class="sc">$</span>input, matrix_file)),</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>          <span class="fu">dir.exists</span>(<span class="fu">file.path</span>(paths<span class="sc">$</span>input, <span class="st">"spatial"</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">c</span>(<span class="fu">file.path</span>(paths<span class="sc">$</span>input, matrix_file),</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>                <span class="fu">list.files</span>(<span class="fu">file.path</span>(paths<span class="sc">$</span>input, <span class="st">"spatial"</span>), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)))</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> files[<span class="sc">!</span><span class="fu">file.info</span>(files)<span class="sc">$</span>isdir]</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>manifest <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">file =</span> <span class="fu">substring</span>(files, <span class="fu">nchar</span>(paths<span class="sc">$</span>input) <span class="sc">+</span> <span class="dv">2</span>L),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                       <span class="at">size_bytes =</span> <span class="fu">file.info</span>(files)<span class="sc">$</span>size,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                       <span class="at">md5 =</span> <span class="fu">unname</span>(tools<span class="sc">::</span><span class="fu">md5sum</span>(files)))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">nrow</span>(manifest) <span class="sc">&gt;</span> <span class="dv">1</span>L, <span class="sc">!</span><span class="fu">anyNA</span>(manifest<span class="sc">$</span>md5))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>breast <span class="ot">&lt;-</span> <span class="fu">Load10X_Spatial</span>(<span class="at">data.dir =</span> paths<span class="sc">$</span>input, <span class="at">filename =</span> matrix_file, <span class="at">assay =</span> <span class="st">"Spatial"</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>                          <span class="at">slice =</span> <span class="st">"breast_cancer"</span>, <span class="at">filter.matrix =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">ncol</span>(breast) <span class="sc">==</span> expected<span class="sc">$</span>spots, <span class="fu">nrow</span>(breast) <span class="sc">==</span> expected<span class="sc">$</span>genes,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>          <span class="fu">length</span>(<span class="fu">Images</span>(breast)) <span class="sc">==</span> <span class="dv">1</span>L, <span class="sc">!</span><span class="fu">anyDuplicated</span>(<span class="fu">rownames</span>(breast)))</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>counts <span class="ot">&lt;-</span> <span class="fu">LayerData</span>(breast, <span class="at">assay =</span> <span class="st">"Spatial"</span>, <span class="at">layer =</span> <span class="st">"counts"</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">identical</span>(<span class="fu">colnames</span>(counts), <span class="fu">colnames</span>(breast)), <span class="fu">inherits</span>(counts, <span class="st">"sparseMatrix"</span>),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>          <span class="fu">all</span>(counts<span class="sc">@</span>x <span class="sc">&gt;=</span> <span class="dv">0</span>), <span class="fu">all</span>(counts<span class="sc">@</span>x <span class="sc">==</span> <span class="fu">floor</span>(counts<span class="sc">@</span>x)),</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>          <span class="fu">all</span>(Matrix<span class="sc">::</span><span class="fu">colSums</span>(counts) <span class="sc">==</span> breast<span class="sc">$</span>nCount_Spatial),</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>          <span class="fu">all</span>(Matrix<span class="sc">::</span><span class="fu">colSums</span>(counts <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">==</span> breast<span class="sc">$</span>nFeature_Spatial))</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>coords <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">spot_coordinates</span>(breast))</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="at">Quantity =</span> <span class="fu">c</span>(<span class="st">"Spatial spots"</span>, <span class="st">"Gene features"</span>, <span class="st">"Tissue sections"</span>),</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Value =</span> <span class="fu">fmt_int</span>(<span class="fu">c</span>(<span class="fu">ncol</span>(breast), <span class="fu">nrow</span>(breast), <span class="fu">length</span>(<span class="fu">Images</span>(breast))))),</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.1"</span>, <span class="st">"Dataset dimensions after import of the filtered feature–barcode matrix."</span>,</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption><strong>Table 1.1.</strong> Dataset dimensions after import of the filtered feature–barcode matrix.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Quantity</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Spatial spots</td>
+<td style="text-align: right;">4,898</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Gene features</td>
+<td style="text-align: right;">36,601</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Tissue sections</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="quality-control-metrics" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="quality-control-metrics"><span class="header-section-number">2</span> Quality control metrics</h2>
+<p>QC was based on total UMI counts, detected genes and mitochondrial transcript fraction per spot.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>mt_genes <span class="ot">&lt;-</span> <span class="fu">grep</span>(<span class="st">"^MT-"</span>, <span class="fu">rownames</span>(breast), <span class="at">value =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">length</span>(mt_genes) <span class="sc">&gt;</span> <span class="dv">0</span>L)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>breast[[<span class="st">"percent.mt"</span>]] <span class="ot">&lt;-</span> <span class="fu">PercentageFeatureSet</span>(breast, <span class="at">features =</span> mt_genes, <span class="at">assay =</span> <span class="st">"Spatial"</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>qc <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">spot =</span> <span class="fu">colnames</span>(breast), <span class="at">x =</span> coords<span class="sc">$</span>x, <span class="at">y =</span> coords<span class="sc">$</span>y,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>                 <span class="at">counts =</span> breast<span class="sc">$</span>nCount_Spatial, <span class="at">features =</span> breast<span class="sc">$</span>nFeature_Spatial,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>                 <span class="at">percent_mt =</span> breast<span class="sc">$</span>percent.mt)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">all</span>(qc<span class="sc">$</span>counts <span class="sc">&gt;</span> <span class="dv">0</span>), <span class="fu">all</span>(qc<span class="sc">$</span>features <span class="sc">&gt;</span> <span class="dv">0</span>), <span class="fu">all</span>(qc<span class="sc">$</span>percent_mt <span class="sc">&gt;=</span> <span class="dv">0</span> <span class="sc">&amp;</span> qc<span class="sc">$</span>percent_mt <span class="sc">&lt;=</span> <span class="dv">100</span>))</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>log10_counts <span class="ot">&lt;-</span> <span class="fu">log10</span>(qc<span class="sc">$</span>counts)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>log10_features <span class="ot">&lt;-</span> <span class="fu">log10</span>(qc<span class="sc">$</span>features)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>summarise_metric <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">minimum =</span> <span class="fu">min</span>(x), <span class="at">p01 =</span> <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">01</span>)), <span class="at">p05 =</span> <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">05</span>)),</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">median =</span> <span class="fu">median</span>(x), <span class="at">mean =</span> <span class="fu">mean</span>(x), <span class="at">sd =</span> <span class="fu">sd</span>(x), <span class="at">mad =</span> <span class="fu">mad</span>(x),</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">p95 =</span> <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">95</span>)), <span class="at">p99 =</span> <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">99</span>)), <span class="at">maximum =</span> <span class="fu">max</span>(x))</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>metrics <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"counts"</span>, <span class="st">"features"</span>, <span class="st">"percent_mt"</span>)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>qc_summary <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">metric =</span> metrics, <span class="fu">t</span>(<span class="fu">vapply</span>(qc[metrics], summarise_metric, <span class="fu">numeric</span>(<span class="dv">10</span>))),</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>                         <span class="at">row.names =</span> <span class="cn">NULL</span>)</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Display: whole numbers for counts and genes, two decimals for percentages.</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>fmt_metric <span class="ot">&lt;-</span> <span class="cf">function</span>(x, metric) <span class="cf">if</span> (metric <span class="sc">==</span> <span class="st">"percent_mt"</span>) <span class="fu">fmt_num</span>(x, <span class="dv">2</span>) <span class="cf">else</span> <span class="fu">fmt_count</span>(x)</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>fmt_spread <span class="ot">&lt;-</span> <span class="cf">function</span>(x, metric) <span class="cf">if</span> (metric <span class="sc">==</span> <span class="st">"percent_mt"</span>) <span class="fu">fmt_num</span>(x, <span class="dv">2</span>) <span class="cf">else</span> <span class="fu">fmt_int</span>(x)</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>summary_display <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(qc_summary)), <span class="cf">function</span>(i) {</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>  s <span class="ot">&lt;-</span> qc_summary[i, ]; m <span class="ot">&lt;-</span> s<span class="sc">$</span>metric</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Metric =</span> metric_names[[m]], <span class="at">Median =</span> <span class="fu">fmt_metric</span>(s<span class="sc">$</span>median, m), <span class="at">MAD =</span> <span class="fu">fmt_spread</span>(s<span class="sc">$</span>mad, m),</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>             <span class="st">`</span><span class="at">5th–95th percentile</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">fmt_metric</span>(s<span class="sc">$</span>p05, m), <span class="st">"–"</span>, <span class="fu">fmt_metric</span>(s<span class="sc">$</span>p95, m)),</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>             <span class="at">Range =</span> <span class="fu">paste</span>(<span class="fu">fmt_metric</span>(s<span class="sc">$</span>minimum, m), <span class="st">"–"</span>, <span class="fu">fmt_metric</span>(s<span class="sc">$</span>maximum, m)),</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>             <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(summary_display, <span class="st">"1.2"</span>,</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Spot-level QC metrics (n = 4,898 spots). MAD, scaled median absolute deviation. Full descriptive statistics are given in Table 1.A2."</span>,</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption><strong>Table 1.2.</strong> Spot-level QC metrics (n = 4,898 spots). MAD, scaled median absolute deviation. Full descriptive statistics are given in Table 1.A2.</caption>
+<colgroup>
+<col style="width: 44%">
+<col style="width: 9%">
+<col style="width: 7%">
+<col style="width: 23%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Metric</th>
+<th style="text-align: right;">Median</th>
+<th style="text-align: right;">MAD</th>
+<th style="text-align: right;">5th–95th percentile</th>
+<th style="text-align: right;">Range</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">UMI counts per spot</td>
+<td style="text-align: right;">9,720.5</td>
+<td style="text-align: right;">5,804</td>
+<td style="text-align: right;">1,889.2 – 21,089.9</td>
+<td style="text-align: right;">164 – 54,830</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Detected genes per spot</td>
+<td style="text-align: right;">3,654</td>
+<td style="text-align: right;">1,473</td>
+<td style="text-align: right;">1,085.8 – 5,748</td>
+<td style="text-align: right;">140 – 8,367</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Mitochondrial transcript fraction (%)</td>
+<td style="text-align: right;">2.89</td>
+<td style="text-align: right;">1.71</td>
+<td style="text-align: right;">1.33 – 8.74</td>
+<td style="text-align: right;">0.59 – 14.31</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<section id="outlier-flags" class="level3" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="outlier-flags"><span class="header-section-number">2.1</span> Outlier flags</h3>
+<p>Spots were flagged below the median minus three MADs of log₁₀ UMI counts or log₁₀ detected genes, or above the median plus three MADs of mitochondrial transcript fraction. The default MAD scaling (1.4826) was used. Flags describe outlying spots; they are not exclusion criteria for the primary analysis. Two sensitivity sets are defined here and used in Notebook 06: spots meeting any criterion, and the more selective set meeting at least two.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>k <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>cut_count <span class="ot">&lt;-</span> <span class="fu">median</span>(qc<span class="sc">$</span>log10_counts) <span class="sc">-</span> k <span class="sc">*</span> <span class="fu">mad</span>(qc<span class="sc">$</span>log10_counts)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>cut_feature <span class="ot">&lt;-</span> <span class="fu">median</span>(qc<span class="sc">$</span>log10_features) <span class="sc">-</span> k <span class="sc">*</span> <span class="fu">mad</span>(qc<span class="sc">$</span>log10_features)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>cut_mt <span class="ot">&lt;-</span> <span class="fu">median</span>(qc<span class="sc">$</span>percent_mt) <span class="sc">+</span> k <span class="sc">*</span> <span class="fu">mad</span>(qc<span class="sc">$</span>percent_mt)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>thresholds <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">metric =</span> metrics, <span class="at">threshold =</span> <span class="fu">c</span>(<span class="dv">10</span><span class="sc">^</span>cut_count, <span class="dv">10</span><span class="sc">^</span>cut_feature, cut_mt),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>                         <span class="at">direction =</span> <span class="fu">c</span>(<span class="st">"Below"</span>, <span class="st">"Below"</span>, <span class="st">"Above"</span>),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>                         <span class="at">scale_for_mad =</span> <span class="fu">c</span>(<span class="st">"log10"</span>, <span class="st">"log10"</span>, <span class="st">"original"</span>), <span class="at">mad_multiplier =</span> k)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>criteria <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"flag_low_counts"</span>, <span class="st">"flag_low_features"</span>, <span class="st">"flag_high_mt"</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_low_counts <span class="ot">&lt;-</span> qc<span class="sc">$</span>log10_counts <span class="sc">&lt;</span> cut_count</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_low_features <span class="ot">&lt;-</span> qc<span class="sc">$</span>log10_features <span class="sc">&lt;</span> cut_feature</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_high_mt <span class="ot">&lt;-</span> qc<span class="sc">$</span>percent_mt <span class="sc">&gt;</span> cut_mt</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_any <span class="ot">&lt;-</span> <span class="fu">with</span>(qc, flag_low_counts <span class="sc">|</span> flag_low_features <span class="sc">|</span> flag_high_mt)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_n <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(qc[criteria])</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_min2 <span class="ot">&lt;-</span> qc<span class="sc">$</span>flag_n <span class="sc">&gt;=</span> <span class="dv">2</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">sum</span>(qc<span class="sc">$</span>flag_any) <span class="sc">==</span> expected<span class="sc">$</span>flagged, <span class="fu">sum</span>(qc<span class="sc">$</span>flag_min2) <span class="sc">==</span> <span class="dv">214</span>L)</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>flags <span class="ot">&lt;-</span> <span class="fu">c</span>(criteria, <span class="st">"flag_any"</span>, <span class="st">"flag_min2"</span>)</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>flag_summary <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">criterion =</span> flags, <span class="at">spots =</span> <span class="fu">unname</span>(<span class="fu">colSums</span>(qc[flags])))</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>flag_summary<span class="sc">$</span>percentage <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> flag_summary<span class="sc">$</span>spots <span class="sc">/</span> <span class="fu">nrow</span>(qc)</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>combinations <span class="ot">&lt;-</span> qc <span class="sc">|&gt;</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(flag_low_counts, flag_low_features, flag_high_mt, <span class="at">name =</span> <span class="st">"spots"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">criteria_met =</span> flag_low_counts <span class="sc">+</span> flag_low_features <span class="sc">+</span> flag_high_mt,</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>         <span class="at">percentage =</span> <span class="dv">100</span> <span class="sc">*</span> spots <span class="sc">/</span> <span class="fu">nrow</span>(qc)) <span class="sc">|&gt;</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(criteria_met, <span class="fu">desc</span>(spots))</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">sum</span>(combinations<span class="sc">$</span>spots) <span class="sc">==</span> <span class="fu">nrow</span>(qc))</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>flag_meta <span class="ot">&lt;-</span> qc[<span class="fu">c</span>(flags, <span class="st">"flag_n"</span>)]</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(flag_meta) <span class="ot">&lt;-</span> qc<span class="sc">$</span>spot</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>flag_meta<span class="sc">$</span>qc_flag <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">ifelse</span>(qc<span class="sc">$</span>flag_any, <span class="st">"Flagged"</span>, <span class="st">"Unflagged"</span>), <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"Unflagged"</span>, <span class="st">"Flagged"</span>))</span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>flag_meta<span class="sc">$</span>qc_flag_level <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"Unflagged"</span>, <span class="st">"One criterion"</span>, <span class="st">"Two or more criteria"</span>)[<span class="fu">pmin</span>(qc<span class="sc">$</span>flag_n, <span class="dv">2</span>) <span class="sc">+</span> <span class="dv">1</span>],</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>                                  <span class="at">levels =</span> <span class="fu">names</span>(level_colours))</span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>breast <span class="ot">&lt;-</span> <span class="fu">AddMetaData</span>(breast, <span class="at">metadata =</span> flag_meta)</span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="fu">check_object</span>(breast)</span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a><span class="co"># UMI and gene counts are integers, so "x &lt; threshold" is shown as "x &lt;= ceiling(threshold) - 1".</span></span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>threshold_rule <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(<span class="st">"≤"</span>, <span class="fu">fmt_int</span>(<span class="fu">ceiling</span>(<span class="dv">10</span><span class="sc">^</span>cut_count) <span class="sc">-</span> <span class="dv">1</span>), <span class="st">"UMIs"</span>),</span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(<span class="st">"≤"</span>, <span class="fu">fmt_int</span>(<span class="fu">ceiling</span>(<span class="dv">10</span><span class="sc">^</span>cut_feature) <span class="sc">-</span> <span class="dv">1</span>), <span class="st">"genes"</span>),</span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste0</span>(<span class="st">"&gt; "</span>, <span class="fu">fmt_num</span>(cut_mt, <span class="dv">2</span>), <span class="st">"%"</span>))</span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="at">Metric =</span> metric_names[metrics], <span class="st">`</span><span class="at">Flag if</span><span class="st">`</span> <span class="ot">=</span> threshold_rule,</span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Threshold basis</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"Median − 3 MAD of log₁₀ UMI counts"</span>,</span>
+<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>                                              <span class="st">"Median − 3 MAD of log₁₀ detected genes"</span>,</span>
+<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>                                              <span class="st">"Median + 3 MAD of mitochondrial transcript fraction"</span>),</span>
+<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a>                        <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.3"</span>, <span class="st">"QC outlier thresholds. The mitochondrial threshold is rounded for display; calculations use full precision."</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"l"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption><strong>Table 1.3.</strong> QC outlier thresholds. The mitochondrial threshold is rounded for display; calculations use full precision.</caption>
+<colgroup>
+<col style="width: 36%">
+<col style="width: 13%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Metric</th>
+<th style="text-align: right;">Flag if</th>
+<th style="text-align: left;">Threshold basis</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">UMI counts per spot</td>
+<td style="text-align: right;">≤ 1,656 UMIs</td>
+<td style="text-align: left;">Median − 3 MAD of log₁₀ UMI counts</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Detected genes per spot</td>
+<td style="text-align: right;">≤ 1,121 genes</td>
+<td style="text-align: left;">Median − 3 MAD of log₁₀ detected genes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Mitochondrial transcript fraction (%)</td>
+<td style="text-align: right;">&gt; 8.02%</td>
+<td style="text-align: left;">Median + 3 MAD of mitochondrial transcript fraction</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="at">Criterion =</span> flag_names[flag_summary<span class="sc">$</span>criterion],</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Spots =</span> <span class="fu">fmt_int</span>(flag_summary<span class="sc">$</span>spots),</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Spots (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(flag_summary<span class="sc">$</span>percentage, <span class="dv">1</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.4"</span>, <span class="st">"Spots meeting each QC criterion. Criteria overlap; Table 1.5 gives their combinations."</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption><strong>Table 1.4.</strong> Spots meeting each QC criterion. Criteria overlap; Table 1.5 gives their combinations.</caption>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Criterion</th>
+<th style="text-align: right;">Spots</th>
+<th style="text-align: right;">Spots (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Low UMI counts</td>
+<td style="text-align: right;">194</td>
+<td style="text-align: right;">4.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Low gene complexity</td>
+<td style="text-align: right;">267</td>
+<td style="text-align: right;">5.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Elevated mitochondrial transcript fraction</td>
+<td style="text-align: right;">349</td>
+<td style="text-align: right;">7.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Any QC criterion</td>
+<td style="text-align: right;">578</td>
+<td style="text-align: right;">11.8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Two or more QC criteria</td>
+<td style="text-align: right;">214</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="st">`</span><span class="at">Low UMI counts</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">yes_no</span>(combinations<span class="sc">$</span>flag_low_counts),</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Low gene complexity</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">yes_no</span>(combinations<span class="sc">$</span>flag_low_features),</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Elevated mitochondrial fraction</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">yes_no</span>(combinations<span class="sc">$</span>flag_high_mt),</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Criteria met</span><span class="st">`</span> <span class="ot">=</span> combinations<span class="sc">$</span>criteria_met,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Spots =</span> <span class="fu">fmt_int</span>(combinations<span class="sc">$</span>spots),</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Spots (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(combinations<span class="sc">$</span>percentage, <span class="dv">1</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.5"</span>, <span class="st">"Combinations of the three QC criteria. Combinations with no spots are omitted."</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"c"</span>, <span class="st">"c"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption><strong>Table 1.5.</strong> Combinations of the three QC criteria. Combinations with no spots are omitted.</caption>
+<colgroup>
+<col style="width: 16%">
+<col style="width: 21%">
+<col style="width: 33%">
+<col style="width: 13%">
+<col style="width: 6%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Low UMI counts</th>
+<th style="text-align: center;">Low gene complexity</th>
+<th style="text-align: center;">Elevated mitochondrial fraction</th>
+<th style="text-align: right;">Criteria met</th>
+<th style="text-align: right;">Spots</th>
+<th style="text-align: right;">Spots (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4,320</td>
+<td style="text-align: right;">88.2</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">Yes</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">311</td>
+<td style="text-align: right;">6.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">Yes</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">53</td>
+<td style="text-align: right;">1.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Yes</td>
+<td style="text-align: center;">Yes</td>
+<td style="text-align: center;">No</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">176</td>
+<td style="text-align: right;">3.6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">No</td>
+<td style="text-align: center;">Yes</td>
+<td style="text-align: center;">Yes</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">0.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">Yes</td>
+<td style="text-align: center;">Yes</td>
+<td style="text-align: center;">Yes</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">0.4</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+</section>
+<section id="spatial-distribution-of-qc-metrics" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="spatial-distribution-of-qc-metrics"><span class="header-section-number">3</span> Spatial distribution of QC metrics</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>hist_qc <span class="ot">&lt;-</span> <span class="cf">function</span>(x, cutoff, xlab, title) {</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">value =</span> x), <span class="fu">aes</span>(value)) <span class="sc">+</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">45</span>, <span class="at">fill =</span> ink, <span class="at">colour =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> .<span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> cutoff, <span class="at">colour =</span> accent, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">linewidth =</span> .<span class="dv">7</span>) <span class="sc">+</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> xlab, <span class="at">y =</span> <span class="st">"Number of spots"</span>, <span class="at">title =</span> title) <span class="sc">+</span> research_theme</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>qc_fill <span class="ot">&lt;-</span> <span class="cf">function</span>(name, x, <span class="at">labels =</span> <span class="fu">waiver</span>()) {</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> name, <span class="at">limits =</span> <span class="fu">c</span>(<span class="fu">min</span>(x), <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">99</span>))),</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>                       <span class="at">oob =</span> scales<span class="sc">::</span>squish, <span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_pretty</span>(<span class="dv">4</span>), <span class="at">labels =</span> labels,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>                       <span class="at">guide =</span> <span class="fu">guide_colourbar</span>(<span class="at">title.position =</span> <span class="st">"top"</span>, <span class="at">title.hjust =</span> .<span class="dv">5</span>,</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>                                               <span class="at">barwidth =</span> grid<span class="sc">::</span><span class="fu">unit</span>(<span class="dv">48</span>, <span class="st">"mm"</span>),</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>                                               <span class="at">barheight =</span> grid<span class="sc">::</span><span class="fu">unit</span>(<span class="fl">3.5</span>, <span class="st">"mm"</span>)))</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>map_theme <span class="ot">&lt;-</span> <span class="fu">theme</span>(<span class="at">legend.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="fl">9.5</span>), <span class="at">legend.text =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">9</span>),</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>                   <span class="at">legend.margin =</span> <span class="fu">margin</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>), <span class="at">legend.box.spacing =</span> grid<span class="sc">::</span><span class="fu">unit</span>(<span class="dv">2</span>, <span class="st">"pt"</span>),</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>                   <span class="at">plot.margin =</span> <span class="fu">margin</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">2</span>, <span class="dv">4</span>))</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>thousands <span class="ot">&lt;-</span> scales<span class="sc">::</span><span class="fu">label_number</span>(<span class="at">scale =</span> <span class="fl">1e-3</span>, <span class="at">suffix =</span> <span class="st">"k"</span>)</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>histograms <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist_qc</span>(qc<span class="sc">$</span>log10_counts, cut_count, <span class="fu">expression</span>(log[<span class="dv">10</span>]<span class="sc">~</span><span class="st">"UMI counts per spot"</span>), metric_names[[<span class="st">"counts"</span>]]),</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist_qc</span>(qc<span class="sc">$</span>log10_features, cut_feature, <span class="fu">expression</span>(log[<span class="dv">10</span>]<span class="sc">~</span><span class="st">"detected genes per spot"</span>), metric_names[[<span class="st">"features"</span>]]),</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist_qc</span>(qc<span class="sc">$</span>percent_mt, cut_mt, <span class="st">"Mitochondrial transcript fraction (%)"</span>, <span class="st">"Mitochondrial transcript fraction"</span>))</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>maps <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">spatial_map</span>(breast, <span class="st">"nCount_Spatial"</span>, <span class="fu">qc_fill</span>(<span class="st">"UMI counts"</span>, qc<span class="sc">$</span>counts, thousands),</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>              <span class="at">title =</span> <span class="st">"Spatial UMI counts"</span>) <span class="sc">+</span> map_theme,</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">spatial_map</span>(breast, <span class="st">"nFeature_Spatial"</span>, <span class="fu">qc_fill</span>(<span class="st">"Detected genes"</span>, qc<span class="sc">$</span>features, thousands),</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>              <span class="at">title =</span> <span class="st">"Spatial gene complexity"</span>) <span class="sc">+</span> map_theme,</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">spatial_map</span>(breast, <span class="st">"percent.mt"</span>, <span class="fu">qc_fill</span>(<span class="st">"Mitochondrial transcript fraction (%)"</span>, qc<span class="sc">$</span>percent_mt),</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>              <span class="at">title =</span> <span class="st">"Spatial mitochondrial transcript fraction"</span>) <span class="sc">+</span> map_theme)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stderr">
+<pre><code>Scale for fill is already present.
+Adding another scale for fill, which will replace the existing scale.
+Scale for fill is already present.
+Adding another scale for fill, which will replace the existing scale.
+Scale for fill is already present.
+Adding another scale for fill, which will replace the existing scale.</code></pre>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>figure_qc <span class="ot">&lt;-</span> <span class="fu">wrap_plots</span>(<span class="fu">c</span>(histograms, maps), <span class="at">ncol =</span> <span class="dv">3</span>, <span class="at">heights =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">1.4</span>)) <span class="sc">+</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"A"</span>) <span class="sc">&amp;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">plot.tag =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">size =</span> <span class="dv">12</span>))</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>figure_qc</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="01_data_loading_and_qc_files/figure-html/figure-qc-1.png" class="img-fluid figure-img" width="1950"></p>
+<figcaption><strong>Figure 1.</strong> QC metric distributions (A–C) and their spatial maps (D–F). Dashed lines mark the outlier thresholds in Table 1.3. Spatial colour scales are capped at the 99th percentile of each metric for display.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="relationships-between-qc-metrics" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="relationships-between-qc-metrics"><span class="header-section-number">3.1</span> Relationships between QC metrics</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>qc_cor <span class="ot">&lt;-</span> <span class="fu">cor</span>(qc[metrics], <span class="at">method =</span> <span class="st">"spearman"</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>cor_display <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">Metric =</span> metric_names[<span class="fu">rownames</span>(qc_cor)],</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>                          <span class="fu">apply</span>(qc_cor, <span class="dv">2</span>, fmt_num, <span class="at">digits =</span> <span class="dv">3</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(cor_display)[<span class="sc">-</span><span class="dv">1</span>] <span class="ot">&lt;-</span> metric_names[<span class="fu">colnames</span>(qc_cor)]</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(cor_display, <span class="st">"1.6"</span>,</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Spearman correlations between QC metrics. Correlations are descriptive; neighbouring spots are not independent."</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption><strong>Table 1.6.</strong> Spearman correlations between QC metrics. Correlations are descriptive; neighbouring spots are not independent.</caption>
+<colgroup>
+<col style="width: 31%">
+<col style="width: 16%">
+<col style="width: 20%">
+<col style="width: 31%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Metric</th>
+<th style="text-align: right;">UMI counts per spot</th>
+<th style="text-align: right;">Detected genes per spot</th>
+<th style="text-align: right;">Mitochondrial transcript fraction (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">UMI counts per spot</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">0.989</td>
+<td style="text-align: right;">-0.504</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Detected genes per spot</td>
+<td style="text-align: right;">0.989</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">-0.542</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Mitochondrial transcript fraction (%)</td>
+<td style="text-align: right;">-0.504</td>
+<td style="text-align: right;">-0.542</td>
+<td style="text-align: right;">1.000</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>relationship <span class="ot">&lt;-</span> <span class="fu">transform</span>(qc, <span class="at">level =</span> flag_meta[qc<span class="sc">$</span>spot, <span class="st">"qc_flag_level"</span>])</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>p_relationship <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(relationship[<span class="fu">order</span>(relationship<span class="sc">$</span>flag_n), ],</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>                         <span class="fu">aes</span>(log10_counts, log10_features, <span class="at">colour =</span> level)) <span class="sc">+</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> .<span class="dv">6</span>, <span class="at">size =</span> .<span class="dv">9</span>) <span class="sc">+</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> cut_count, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey35"</span>) <span class="sc">+</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> cut_feature, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey35"</span>) <span class="sc">+</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> level_colours, <span class="at">drop =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_legend</span>(<span class="at">override.aes =</span> <span class="fu">list</span>(<span class="at">size =</span> <span class="fl">2.6</span>, <span class="at">alpha =</span> <span class="dv">1</span>))) <span class="sc">+</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="fu">expression</span>(log[<span class="dv">10</span>]<span class="sc">~</span><span class="st">"UMI counts per spot"</span>), <span class="at">y =</span> <span class="fu">expression</span>(log[<span class="dv">10</span>]<span class="sc">~</span><span class="st">"detected genes per spot"</span>),</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>       <span class="at">colour =</span> <span class="st">"QC criteria met"</span>) <span class="sc">+</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>  research_theme <span class="sc">+</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.key.spacing.y =</span> grid<span class="sc">::</span><span class="fu">unit</span>(<span class="dv">5</span>, <span class="st">"pt"</span>), <span class="at">legend.title =</span> <span class="fu">element_text</span>(<span class="at">margin =</span> <span class="fu">margin</span>(<span class="at">b =</span> <span class="dv">6</span>)))</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>p_relationship</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="01_data_loading_and_qc_files/figure-html/relationship-1.png" class="img-fluid figure-img" width="1125"></p>
+<figcaption><strong>Figure S1.</strong> UMI counts and detected genes per spot, coloured by the number of QC criteria met. Dashed lines mark the low-count and low-complexity thresholds.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>p_flags <span class="ot">&lt;-</span> <span class="fu">SpatialDimPlot</span>(breast, <span class="at">group.by =</span> <span class="st">"qc_flag_level"</span>, <span class="at">images =</span> <span class="st">"breast_cancer"</span>,</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>                          <span class="at">cols =</span> level_colours, <span class="at">image.alpha =</span> .<span class="dv">35</span>, <span class="at">pt.size.factor =</span> <span class="fl">2.2</span>,</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>                          <span class="at">combine =</span> <span class="cn">FALSE</span>)[[<span class="dv">1</span>]] <span class="sc">+</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Spatial distribution of QC flags"</span>, <span class="at">fill =</span> <span class="st">"QC flags"</span>, <span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>, <span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">size =</span> <span class="dv">11</span>))</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>p_flags</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="01_data_loading_and_qc_files/figure-html/spatial-flags-1.png" class="img-fluid figure-img" width="1050"></p>
+<figcaption><strong>Figure S2.</strong> Spots by number of QC criteria met. All spots are retained in the primary analysis.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="results-and-spot-retention" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="results-and-spot-retention"><span class="header-section-number">4</span> Results and spot retention</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>retention <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">category =</span> <span class="fu">c</span>(<span class="st">"Imported"</span>, <span class="st">"Flagged (union)"</span>, <span class="st">"Primary retained"</span>, <span class="st">"Primary excluded"</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>               <span class="st">"Sensitivity candidate retained"</span>, <span class="st">"Flagged (two or more criteria)"</span>,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>               <span class="st">"Selective sensitivity retained"</span>),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">spots =</span> <span class="fu">c</span>(<span class="fu">nrow</span>(qc), <span class="fu">sum</span>(qc<span class="sc">$</span>flag_any), <span class="fu">ncol</span>(breast), <span class="dv">0</span>L, <span class="fu">sum</span>(<span class="sc">!</span>qc<span class="sc">$</span>flag_any),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>            <span class="fu">sum</span>(qc<span class="sc">$</span>flag_min2), <span class="fu">sum</span>(<span class="sc">!</span>qc<span class="sc">$</span>flag_min2)))</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>excluded <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>L, <span class="fu">sum</span>(qc<span class="sc">$</span>flag_any), <span class="fu">sum</span>(qc<span class="sc">$</span>flag_min2))</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="st">`</span><span class="at">Analysis population</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"Primary"</span>, <span class="st">"Union-filter sensitivity"</span>, <span class="st">"Selective sensitivity"</span>),</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Definition =</span> <span class="fu">c</span>(<span class="st">"All spots"</span>, <span class="st">"Excludes spots meeting any QC criterion"</span>,</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">"Excludes spots meeting two or more QC criteria"</span>),</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Excluded =</span> <span class="fu">fmt_int</span>(excluded), <span class="at">Retained =</span> <span class="fu">fmt_int</span>(<span class="fu">nrow</span>(qc) <span class="sc">-</span> excluded),</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Retained (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(<span class="dv">100</span> <span class="sc">*</span> (<span class="fu">nrow</span>(qc) <span class="sc">-</span> excluded) <span class="sc">/</span> <span class="fu">nrow</span>(qc), <span class="dv">1</span>),</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>                        <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.7"</span>, <span class="st">"Analysis populations carried forward. Sensitivity analyses are performed in Notebook 06."</span>,</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption><strong>Table 1.7.</strong> Analysis populations carried forward. Sensitivity analyses are performed in Notebook 06.</caption>
+<colgroup>
+<col style="width: 24%">
+<col style="width: 45%">
+<col style="width: 8%">
+<col style="width: 8%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Analysis population</th>
+<th style="text-align: left;">Definition</th>
+<th style="text-align: right;">Excluded</th>
+<th style="text-align: right;">Retained</th>
+<th style="text-align: right;">Retained (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Primary</td>
+<td style="text-align: left;">All spots</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4,898</td>
+<td style="text-align: right;">100.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Union-filter sensitivity</td>
+<td style="text-align: left;">Excludes spots meeting any QC criterion</td>
+<td style="text-align: right;">578</td>
+<td style="text-align: right;">4,320</td>
+<td style="text-align: right;">88.2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Selective sensitivity</td>
+<td style="text-align: left;">Excludes spots meeting two or more QC criteria</td>
+<td style="text-align: right;">214</td>
+<td style="text-align: right;">4,684</td>
+<td style="text-align: right;">95.6</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>mt_only <span class="ot">&lt;-</span> <span class="fu">with</span>(qc, flag_high_mt <span class="sc">&amp;</span> <span class="sc">!</span>flag_low_counts <span class="sc">&amp;</span> <span class="sc">!</span>flag_low_features)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Median UMI counts and detected genes were 9,720.5 and 3,654 per spot, and the median mitochondrial transcript fraction was 2.89%. UMI counts and detected genes were strongly correlated (Spearman ρ = 0.989), and mitochondrial transcript fraction was negatively correlated with both (ρ = -0.50 with UMI counts; Table 1.6).</p>
+<p>At least one criterion was met by 578 spots (11.8%) and at least two by 214 (4.4%; Tables 1.4 and 1.5). Low UMI counts never occurred without low gene complexity. Because these two criteria are highly correlated measures of library size, the two-of-three set is dominated by spots flagged on both: it identifies the lowest-depth spots rather than providing independent evidence of technical failure. Of the 349 spots with an elevated mitochondrial transcript fraction, 311 met no other criterion; their median UMI count (5,769) was below the section median but well above the low-count threshold.</p>
+<p>Flagged spots are concentrated in contiguous regions, with some isolated flagged spots (Figure S2). This pattern is compatible with tissue composition as well as technical variation: sparsely cellular regions such as adipose tissue or loose stroma yield fewer UMIs, and mitochondrial transcript fraction varies between cell types as well as with cell damage. QC metrics alone cannot separate these explanations, so all 4,898 spots are retained in the primary analysis (Table 1.7). Notebook 02 reports flags by transcriptional cluster.</p>
+<section id="limitations" class="level3" data-number="4.1">
+<h3 data-number="4.1" class="anchored" data-anchor-id="limitations"><span class="header-section-number">4.1</span> Limitations</h3>
+<p>Thresholds are data-driven and defined across the whole section. The filtered matrix does not allow assessment of off-tissue background or ambient RNA. Spots contain several cells, and a single section cannot support patient-level inference.</p>
+</section>
+</section>
+<section id="export" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="export"><span class="header-section-number">5</span> Export</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_tables</span>(<span class="fu">list</span>(<span class="at">input_manifest =</span> manifest, <span class="at">qc_spot_metrics =</span> qc, <span class="at">qc_summary =</span> qc_summary,</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>                  <span class="at">qc_thresholds =</span> thresholds, <span class="at">qc_flag_summary =</span> flag_summary,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>                  <span class="at">qc_flag_combinations =</span> combinations, <span class="at">qc_retention_summary =</span> retention,</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>                  <span class="at">qc_correlations =</span> <span class="fu">data.frame</span>(<span class="at">metric =</span> <span class="fu">rownames</span>(qc_cor), qc_cor, <span class="at">row.names =</span> <span class="cn">NULL</span>)),</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>             <span class="at">prefix =</span> <span class="st">""</span>)</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="fu">save_figure</span>(figure_qc, <span class="st">"figure_01_spatial_qc.png"</span>, <span class="dv">13</span>, <span class="dv">9</span>, <span class="at">dir =</span> paths<span class="sc">$</span>main)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="fu">save_figure</span>(p_relationship, <span class="st">"figure_S01_qc_relationship.png"</span>, <span class="fl">7.5</span>, <span class="dv">5</span>)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="fu">save_figure</span>(p_flags, <span class="st">"figure_S02_spatial_qc_flags.png"</span>, <span class="dv">7</span>, <span class="fl">7.5</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(breast, <span class="fu">file.path</span>(paths<span class="sc">$</span>processed, <span class="st">"01_visium_qc.rds"</span>))</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="fu">write_session</span>(<span class="st">"01_"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+</section>
+<section id="appendix" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="appendix">Appendix: technical provenance</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="at">File =</span> <span class="fu">paste0</span>(<span class="st">"`"</span>, manifest<span class="sc">$</span>file, <span class="st">"`"</span>), <span class="st">`</span><span class="at">Size (bytes)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_int</span>(manifest<span class="sc">$</span>size_bytes),</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>                        <span class="at">MD5 =</span> <span class="fu">paste0</span>(<span class="st">"`"</span>, manifest<span class="sc">$</span>md5, <span class="st">"`"</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.A1"</span>, <span class="st">"Input files and local MD5 checksums. Checksums have not been verified against the provider."</span>,</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"l"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption><strong>Table 1.A1.</strong> Input files and local MD5 checksums. Checksums have not been verified against the provider.</caption>
+<colgroup>
+<col style="width: 55%">
+<col style="width: 12%">
+<col style="width: 32%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">File</th>
+<th style="text-align: right;">Size (bytes)</th>
+<th style="text-align: left;">MD5</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>spatial/aligned_fiducials.jpg</code></td>
+<td style="text-align: right;">845,025</td>
+<td style="text-align: left;"><code>ae60a87d41c8b168247e46989cd72a17</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>spatial/detected_tissue_image.jpg</code></td>
+<td style="text-align: right;">964,420</td>
+<td style="text-align: left;"><code>af6e5ff0ad785c4cf31a426771bbb072</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>spatial/scalefactors_json.json</code></td>
+<td style="text-align: right;">166</td>
+<td style="text-align: left;"><code>d638e8f552073e12ca8258e32ab041d8</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>spatial/tissue_hires_image.png</code></td>
+<td style="text-align: right;">3,097,902</td>
+<td style="text-align: left;"><code>45c9bf42e688c81bc3c7b38bccd22328</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>spatial/tissue_lowres_image.png</code></td>
+<td style="text-align: right;">282,830</td>
+<td style="text-align: left;"><code>46e278f8debfe5e4af1af495f420fc20</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>spatial/tissue_positions_list.csv</code></td>
+<td style="text-align: right;">193,278</td>
+<td style="text-align: left;"><code>4f492df52d11c70b4b1e1c308a3fb40f</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>Visium_Human_Breast_Cancer_filtered_feature_bc_matrix.h5</code></td>
+<td style="text-align: right;">23,942,611</td>
+<td style="text-align: left;"><code>cba8d9f6e27bf79cf033a0f7b37b0f7d</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>stat_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">minimum =</span> <span class="st">"Minimum"</span>, <span class="at">p01 =</span> <span class="st">"1st percentile"</span>, <span class="at">p05 =</span> <span class="st">"5th percentile"</span>, <span class="at">median =</span> <span class="st">"Median"</span>,</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">mean =</span> <span class="st">"Mean"</span>, <span class="at">sd =</span> <span class="st">"SD"</span>, <span class="at">mad =</span> <span class="st">"MAD"</span>, <span class="at">p95 =</span> <span class="st">"95th percentile"</span>, <span class="at">p99 =</span> <span class="st">"99th percentile"</span>,</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">maximum =</span> <span class="st">"Maximum"</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>full_display <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">Statistic =</span> stat_names, <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(qc_summary))) {</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> qc_summary<span class="sc">$</span>metric[i]</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  values <span class="ot">&lt;-</span> <span class="fu">unlist</span>(qc_summary[i, <span class="fu">names</span>(stat_names)])</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  full_display[[metric_names[[m]]]] <span class="ot">&lt;-</span> <span class="cf">if</span> (m <span class="sc">==</span> <span class="st">"percent_mt"</span>) <span class="fu">fmt_num</span>(values, <span class="dv">2</span>) <span class="cf">else</span> <span class="fu">fmt_num</span>(values, <span class="dv">1</span>)</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(full_display, <span class="st">"1.A2"</span>, <span class="st">"Full descriptive statistics for the QC metrics (exported as qc_summary.csv)."</span>,</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption><strong>Table 1.A2.</strong> Full descriptive statistics for the QC metrics (exported as qc_summary.csv).</caption>
+<colgroup>
+<col style="width: 16%">
+<col style="width: 20%">
+<col style="width: 24%">
+<col style="width: 38%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Statistic</th>
+<th style="text-align: right;">UMI counts per spot</th>
+<th style="text-align: right;">Detected genes per spot</th>
+<th style="text-align: right;">Mitochondrial transcript fraction (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Minimum</td>
+<td style="text-align: right;">164.0</td>
+<td style="text-align: right;">140.0</td>
+<td style="text-align: right;">0.59</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">1st percentile</td>
+<td style="text-align: right;">660.8</td>
+<td style="text-align: right;">495.7</td>
+<td style="text-align: right;">0.94</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">5th percentile</td>
+<td style="text-align: right;">1,889.2</td>
+<td style="text-align: right;">1,085.8</td>
+<td style="text-align: right;">1.33</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Median</td>
+<td style="text-align: right;">9,720.5</td>
+<td style="text-align: right;">3,654.0</td>
+<td style="text-align: right;">2.89</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Mean</td>
+<td style="text-align: right;">10,230.3</td>
+<td style="text-align: right;">3,522.7</td>
+<td style="text-align: right;">3.71</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SD</td>
+<td style="text-align: right;">6,102.0</td>
+<td style="text-align: right;">1,427.9</td>
+<td style="text-align: right;">2.35</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MAD</td>
+<td style="text-align: right;">5,803.6</td>
+<td style="text-align: right;">1,473.0</td>
+<td style="text-align: right;">1.71</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">95th percentile</td>
+<td style="text-align: right;">21,089.9</td>
+<td style="text-align: right;">5,748.0</td>
+<td style="text-align: right;">8.74</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">99th percentile</td>
+<td style="text-align: right;">27,749.5</td>
+<td style="text-align: right;">6,683.1</td>
+<td style="text-align: right;">10.99</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Maximum</td>
+<td style="text-align: right;">54,830.0</td>
+<td style="text-align: right;">8,367.0</td>
+<td style="text-align: right;">14.31</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- -->
+
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+    const viewSource = window.document.getElementById('quarto-view-source') ||
+                       window.document.getElementById('quarto-code-tools-source');
+    if (viewSource) {
+      const sourceUrl = viewSource.getAttribute("data-quarto-source-url");
+      viewSource.addEventListener("click", function(e) {
+        if (sourceUrl) {
+          // rstudio viewer pane
+          if (/\bcapabilities=\b/.test(window.location)) {
+            window.open(sourceUrl);
+          } else {
+            window.location.href = sourceUrl;
+          }
+        } else {
+          const modal = new bootstrap.Modal(document.getElementById('quarto-embedded-source-code-modal'));
+          modal.show();
+        }
+        return false;
+      });
+    }
+    function toggleCodeHandler(show) {
+      return function(e) {
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
+          if (show) {
+            details.open = true;
+          } else {
+            details.removeAttribute("open");
+          }
+        }
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
+        const fromCls = show ? "hidden" : "unhidden";
+        const toCls = show ? "unhidden" : "hidden";
+        for (let i=0; i<cellCodeDivs.length; i++) {
+          const codeDiv = cellCodeDivs[i];
+          if (codeDiv.classList.contains(fromCls)) {
+            codeDiv.classList.remove(fromCls);
+            codeDiv.classList.add(toCls);
+          } 
+        }
+        return false;
+      }
+    }
+    const hideAllCode = window.document.getElementById("quarto-hide-all-code");
+    if (hideAllCode) {
+      hideAllCode.addEventListener("click", toggleCodeHandler(false));
+    }
+    const showAllCode = window.document.getElementById("quarto-show-all-code");
+    if (showAllCode) {
+      showAllCode.addEventListener("click", toggleCodeHandler(true));
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "Spatial quality control of human breast cancer tissue"</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "Nagajani Nagakumaran"</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="fu">## Data and setup</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>Spot-level quality control (QC) of a single invasive ductal carcinoma section from the <span class="co">[</span><span class="ot">10x Genomics Visium breast cancer dataset</span><span class="co">](https://www.10xgenomics.com/datasets/human-breast-cancer-visium-fresh-frozen-whole-transcriptome-1-standard)</span> (2022; Space Ranger 1.3.0; CC BY 4.0). Input files and checksums are listed in the <span class="co">[</span><span class="ot">technical provenance appendix</span><span class="co">](#appendix)</span>.</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: setup</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>project_root <span class="ot">&lt;-</span> <span class="fu">normalizePath</span>(<span class="fu">Sys.getenv</span>(<span class="st">"QUARTO_PROJECT_DIR"</span>, <span class="at">unset =</span> <span class="fu">getwd</span>()), <span class="at">mustWork =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="fu">file.path</span>(project_root, <span class="st">"visium_spatial"</span>, <span class="st">"R"</span>, <span class="st">"setup.R"</span>))</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="fu">file.path</span>(project_root, <span class="st">"visium_spatial"</span>, <span class="st">"R"</span>, <span class="st">"report.R"</span>))</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>metric_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">counts =</span> <span class="st">"UMI counts per spot"</span>,</span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>                  <span class="at">features =</span> <span class="st">"Detected genes per spot"</span>,</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>                  <span class="at">percent_mt =</span> <span class="st">"Mitochondrial transcript fraction (%)"</span>)</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>flag_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">flag_low_counts =</span> <span class="st">"Low UMI counts"</span>,</span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>                <span class="at">flag_low_features =</span> <span class="st">"Low gene complexity"</span>,</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a>                <span class="at">flag_high_mt =</span> <span class="st">"Elevated mitochondrial transcript fraction"</span>,</span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>                <span class="at">flag_any =</span> <span class="st">"Any QC criterion"</span>,</span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a>                <span class="at">flag_min2 =</span> <span class="st">"Two or more QC criteria"</span>)</span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a>level_colours <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Unflagged"</span> <span class="ot">=</span> <span class="st">"#BFBFBF"</span>, <span class="st">"One criterion"</span> <span class="ot">=</span> <span class="st">"#E69F00"</span>,</span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a>                   <span class="st">"Two or more criteria"</span> <span class="ot">=</span> accent)</span>
+<span id="cb19-28"><a href="#cb19-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-29"><a href="#cb19-29" aria-hidden="true" tabindex="-1"></a>matrix_file <span class="ot">&lt;-</span> <span class="st">"Visium_Human_Breast_Cancer_filtered_feature_bc_matrix.h5"</span></span>
+<span id="cb19-30"><a href="#cb19-30" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">file.exists</span>(<span class="fu">file.path</span>(paths<span class="sc">$</span>input, matrix_file)),</span>
+<span id="cb19-31"><a href="#cb19-31" aria-hidden="true" tabindex="-1"></a>          <span class="fu">dir.exists</span>(<span class="fu">file.path</span>(paths<span class="sc">$</span>input, <span class="st">"spatial"</span>)))</span>
+<span id="cb19-32"><a href="#cb19-32" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-33"><a href="#cb19-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-36"><a href="#cb19-36" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-37"><a href="#cb19-37" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: provenance</span></span>
+<span id="cb19-38"><a href="#cb19-38" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">c</span>(<span class="fu">file.path</span>(paths<span class="sc">$</span>input, matrix_file),</span>
+<span id="cb19-39"><a href="#cb19-39" aria-hidden="true" tabindex="-1"></a>                <span class="fu">list.files</span>(<span class="fu">file.path</span>(paths<span class="sc">$</span>input, <span class="st">"spatial"</span>), <span class="at">recursive =</span> <span class="cn">TRUE</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)))</span>
+<span id="cb19-40"><a href="#cb19-40" aria-hidden="true" tabindex="-1"></a>files <span class="ot">&lt;-</span> files[<span class="sc">!</span><span class="fu">file.info</span>(files)<span class="sc">$</span>isdir]</span>
+<span id="cb19-41"><a href="#cb19-41" aria-hidden="true" tabindex="-1"></a>manifest <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">file =</span> <span class="fu">substring</span>(files, <span class="fu">nchar</span>(paths<span class="sc">$</span>input) <span class="sc">+</span> <span class="dv">2</span>L),</span>
+<span id="cb19-42"><a href="#cb19-42" aria-hidden="true" tabindex="-1"></a>                       <span class="at">size_bytes =</span> <span class="fu">file.info</span>(files)<span class="sc">$</span>size,</span>
+<span id="cb19-43"><a href="#cb19-43" aria-hidden="true" tabindex="-1"></a>                       <span class="at">md5 =</span> <span class="fu">unname</span>(tools<span class="sc">::</span><span class="fu">md5sum</span>(files)))</span>
+<span id="cb19-44"><a href="#cb19-44" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">nrow</span>(manifest) <span class="sc">&gt;</span> <span class="dv">1</span>L, <span class="sc">!</span><span class="fu">anyNA</span>(manifest<span class="sc">$</span>md5))</span>
+<span id="cb19-45"><a href="#cb19-45" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-46"><a href="#cb19-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-49"><a href="#cb19-49" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-50"><a href="#cb19-50" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: import</span></span>
+<span id="cb19-51"><a href="#cb19-51" aria-hidden="true" tabindex="-1"></a>breast <span class="ot">&lt;-</span> <span class="fu">Load10X_Spatial</span>(<span class="at">data.dir =</span> paths<span class="sc">$</span>input, <span class="at">filename =</span> matrix_file, <span class="at">assay =</span> <span class="st">"Spatial"</span>,</span>
+<span id="cb19-52"><a href="#cb19-52" aria-hidden="true" tabindex="-1"></a>                          <span class="at">slice =</span> <span class="st">"breast_cancer"</span>, <span class="at">filter.matrix =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb19-53"><a href="#cb19-53" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">ncol</span>(breast) <span class="sc">==</span> expected<span class="sc">$</span>spots, <span class="fu">nrow</span>(breast) <span class="sc">==</span> expected<span class="sc">$</span>genes,</span>
+<span id="cb19-54"><a href="#cb19-54" aria-hidden="true" tabindex="-1"></a>          <span class="fu">length</span>(<span class="fu">Images</span>(breast)) <span class="sc">==</span> <span class="dv">1</span>L, <span class="sc">!</span><span class="fu">anyDuplicated</span>(<span class="fu">rownames</span>(breast)))</span>
+<span id="cb19-55"><a href="#cb19-55" aria-hidden="true" tabindex="-1"></a>counts <span class="ot">&lt;-</span> <span class="fu">LayerData</span>(breast, <span class="at">assay =</span> <span class="st">"Spatial"</span>, <span class="at">layer =</span> <span class="st">"counts"</span>)</span>
+<span id="cb19-56"><a href="#cb19-56" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">identical</span>(<span class="fu">colnames</span>(counts), <span class="fu">colnames</span>(breast)), <span class="fu">inherits</span>(counts, <span class="st">"sparseMatrix"</span>),</span>
+<span id="cb19-57"><a href="#cb19-57" aria-hidden="true" tabindex="-1"></a>          <span class="fu">all</span>(counts<span class="sc">@</span>x <span class="sc">&gt;=</span> <span class="dv">0</span>), <span class="fu">all</span>(counts<span class="sc">@</span>x <span class="sc">==</span> <span class="fu">floor</span>(counts<span class="sc">@</span>x)),</span>
+<span id="cb19-58"><a href="#cb19-58" aria-hidden="true" tabindex="-1"></a>          <span class="fu">all</span>(Matrix<span class="sc">::</span><span class="fu">colSums</span>(counts) <span class="sc">==</span> breast<span class="sc">$</span>nCount_Spatial),</span>
+<span id="cb19-59"><a href="#cb19-59" aria-hidden="true" tabindex="-1"></a>          <span class="fu">all</span>(Matrix<span class="sc">::</span><span class="fu">colSums</span>(counts <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">==</span> breast<span class="sc">$</span>nFeature_Spatial))</span>
+<span id="cb19-60"><a href="#cb19-60" aria-hidden="true" tabindex="-1"></a>coords <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">spot_coordinates</span>(breast))</span>
+<span id="cb19-61"><a href="#cb19-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-62"><a href="#cb19-62" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="at">Quantity =</span> <span class="fu">c</span>(<span class="st">"Spatial spots"</span>, <span class="st">"Gene features"</span>, <span class="st">"Tissue sections"</span>),</span>
+<span id="cb19-63"><a href="#cb19-63" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Value =</span> <span class="fu">fmt_int</span>(<span class="fu">c</span>(<span class="fu">ncol</span>(breast), <span class="fu">nrow</span>(breast), <span class="fu">length</span>(<span class="fu">Images</span>(breast))))),</span>
+<span id="cb19-64"><a href="#cb19-64" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.1"</span>, <span class="st">"Dataset dimensions after import of the filtered feature–barcode matrix."</span>,</span>
+<span id="cb19-65"><a href="#cb19-65" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>))</span>
+<span id="cb19-66"><a href="#cb19-66" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-67"><a href="#cb19-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-68"><a href="#cb19-68" aria-hidden="true" tabindex="-1"></a><span class="fu">## Quality control metrics</span></span>
+<span id="cb19-69"><a href="#cb19-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-70"><a href="#cb19-70" aria-hidden="true" tabindex="-1"></a>QC was based on total UMI counts, detected genes and mitochondrial transcript fraction per spot.</span>
+<span id="cb19-71"><a href="#cb19-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-74"><a href="#cb19-74" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-75"><a href="#cb19-75" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: qc-metrics</span></span>
+<span id="cb19-76"><a href="#cb19-76" aria-hidden="true" tabindex="-1"></a>mt_genes <span class="ot">&lt;-</span> <span class="fu">grep</span>(<span class="st">"^MT-"</span>, <span class="fu">rownames</span>(breast), <span class="at">value =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb19-77"><a href="#cb19-77" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">length</span>(mt_genes) <span class="sc">&gt;</span> <span class="dv">0</span>L)</span>
+<span id="cb19-78"><a href="#cb19-78" aria-hidden="true" tabindex="-1"></a>breast[[<span class="st">"percent.mt"</span>]] <span class="ot">&lt;-</span> <span class="fu">PercentageFeatureSet</span>(breast, <span class="at">features =</span> mt_genes, <span class="at">assay =</span> <span class="st">"Spatial"</span>)</span>
+<span id="cb19-79"><a href="#cb19-79" aria-hidden="true" tabindex="-1"></a>qc <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">spot =</span> <span class="fu">colnames</span>(breast), <span class="at">x =</span> coords<span class="sc">$</span>x, <span class="at">y =</span> coords<span class="sc">$</span>y,</span>
+<span id="cb19-80"><a href="#cb19-80" aria-hidden="true" tabindex="-1"></a>                 <span class="at">counts =</span> breast<span class="sc">$</span>nCount_Spatial, <span class="at">features =</span> breast<span class="sc">$</span>nFeature_Spatial,</span>
+<span id="cb19-81"><a href="#cb19-81" aria-hidden="true" tabindex="-1"></a>                 <span class="at">percent_mt =</span> breast<span class="sc">$</span>percent.mt)</span>
+<span id="cb19-82"><a href="#cb19-82" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">all</span>(qc<span class="sc">$</span>counts <span class="sc">&gt;</span> <span class="dv">0</span>), <span class="fu">all</span>(qc<span class="sc">$</span>features <span class="sc">&gt;</span> <span class="dv">0</span>), <span class="fu">all</span>(qc<span class="sc">$</span>percent_mt <span class="sc">&gt;=</span> <span class="dv">0</span> <span class="sc">&amp;</span> qc<span class="sc">$</span>percent_mt <span class="sc">&lt;=</span> <span class="dv">100</span>))</span>
+<span id="cb19-83"><a href="#cb19-83" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>log10_counts <span class="ot">&lt;-</span> <span class="fu">log10</span>(qc<span class="sc">$</span>counts)</span>
+<span id="cb19-84"><a href="#cb19-84" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>log10_features <span class="ot">&lt;-</span> <span class="fu">log10</span>(qc<span class="sc">$</span>features)</span>
+<span id="cb19-85"><a href="#cb19-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-86"><a href="#cb19-86" aria-hidden="true" tabindex="-1"></a>summarise_metric <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb19-87"><a href="#cb19-87" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">minimum =</span> <span class="fu">min</span>(x), <span class="at">p01 =</span> <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">01</span>)), <span class="at">p05 =</span> <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">05</span>)),</span>
+<span id="cb19-88"><a href="#cb19-88" aria-hidden="true" tabindex="-1"></a>    <span class="at">median =</span> <span class="fu">median</span>(x), <span class="at">mean =</span> <span class="fu">mean</span>(x), <span class="at">sd =</span> <span class="fu">sd</span>(x), <span class="at">mad =</span> <span class="fu">mad</span>(x),</span>
+<span id="cb19-89"><a href="#cb19-89" aria-hidden="true" tabindex="-1"></a>    <span class="at">p95 =</span> <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">95</span>)), <span class="at">p99 =</span> <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">99</span>)), <span class="at">maximum =</span> <span class="fu">max</span>(x))</span>
+<span id="cb19-90"><a href="#cb19-90" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-91"><a href="#cb19-91" aria-hidden="true" tabindex="-1"></a>metrics <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"counts"</span>, <span class="st">"features"</span>, <span class="st">"percent_mt"</span>)</span>
+<span id="cb19-92"><a href="#cb19-92" aria-hidden="true" tabindex="-1"></a>qc_summary <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">metric =</span> metrics, <span class="fu">t</span>(<span class="fu">vapply</span>(qc[metrics], summarise_metric, <span class="fu">numeric</span>(<span class="dv">10</span>))),</span>
+<span id="cb19-93"><a href="#cb19-93" aria-hidden="true" tabindex="-1"></a>                         <span class="at">row.names =</span> <span class="cn">NULL</span>)</span>
+<span id="cb19-94"><a href="#cb19-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-95"><a href="#cb19-95" aria-hidden="true" tabindex="-1"></a><span class="co"># Display: whole numbers for counts and genes, two decimals for percentages.</span></span>
+<span id="cb19-96"><a href="#cb19-96" aria-hidden="true" tabindex="-1"></a>fmt_metric <span class="ot">&lt;-</span> <span class="cf">function</span>(x, metric) <span class="cf">if</span> (metric <span class="sc">==</span> <span class="st">"percent_mt"</span>) <span class="fu">fmt_num</span>(x, <span class="dv">2</span>) <span class="cf">else</span> <span class="fu">fmt_count</span>(x)</span>
+<span id="cb19-97"><a href="#cb19-97" aria-hidden="true" tabindex="-1"></a>fmt_spread <span class="ot">&lt;-</span> <span class="cf">function</span>(x, metric) <span class="cf">if</span> (metric <span class="sc">==</span> <span class="st">"percent_mt"</span>) <span class="fu">fmt_num</span>(x, <span class="dv">2</span>) <span class="cf">else</span> <span class="fu">fmt_int</span>(x)</span>
+<span id="cb19-98"><a href="#cb19-98" aria-hidden="true" tabindex="-1"></a>summary_display <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="fu">nrow</span>(qc_summary)), <span class="cf">function</span>(i) {</span>
+<span id="cb19-99"><a href="#cb19-99" aria-hidden="true" tabindex="-1"></a>  s <span class="ot">&lt;-</span> qc_summary[i, ]; m <span class="ot">&lt;-</span> s<span class="sc">$</span>metric</span>
+<span id="cb19-100"><a href="#cb19-100" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Metric =</span> metric_names[[m]], <span class="at">Median =</span> <span class="fu">fmt_metric</span>(s<span class="sc">$</span>median, m), <span class="at">MAD =</span> <span class="fu">fmt_spread</span>(s<span class="sc">$</span>mad, m),</span>
+<span id="cb19-101"><a href="#cb19-101" aria-hidden="true" tabindex="-1"></a>             <span class="st">`</span><span class="at">5th–95th percentile</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">paste</span>(<span class="fu">fmt_metric</span>(s<span class="sc">$</span>p05, m), <span class="st">"–"</span>, <span class="fu">fmt_metric</span>(s<span class="sc">$</span>p95, m)),</span>
+<span id="cb19-102"><a href="#cb19-102" aria-hidden="true" tabindex="-1"></a>             <span class="at">Range =</span> <span class="fu">paste</span>(<span class="fu">fmt_metric</span>(s<span class="sc">$</span>minimum, m), <span class="st">"–"</span>, <span class="fu">fmt_metric</span>(s<span class="sc">$</span>maximum, m)),</span>
+<span id="cb19-103"><a href="#cb19-103" aria-hidden="true" tabindex="-1"></a>             <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb19-104"><a href="#cb19-104" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb19-105"><a href="#cb19-105" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(summary_display, <span class="st">"1.2"</span>,</span>
+<span id="cb19-106"><a href="#cb19-106" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Spot-level QC metrics (n = 4,898 spots). MAD, scaled median absolute deviation. Full descriptive statistics are given in Table 1.A2."</span>,</span>
+<span id="cb19-107"><a href="#cb19-107" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span>
+<span id="cb19-108"><a href="#cb19-108" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-109"><a href="#cb19-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-110"><a href="#cb19-110" aria-hidden="true" tabindex="-1"></a><span class="fu">### Outlier flags</span></span>
+<span id="cb19-111"><a href="#cb19-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-112"><a href="#cb19-112" aria-hidden="true" tabindex="-1"></a>Spots were flagged below the median minus three MADs of log₁₀ UMI counts or log₁₀ detected genes, or above the median plus three MADs of mitochondrial transcript fraction. The default MAD scaling (1.4826) was used. Flags describe outlying spots; they are not exclusion criteria for the primary analysis. Two sensitivity sets are defined here and used in Notebook 06: spots meeting any criterion, and the more selective set meeting at least two.</span>
+<span id="cb19-113"><a href="#cb19-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-116"><a href="#cb19-116" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-117"><a href="#cb19-117" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: thresholds</span></span>
+<span id="cb19-118"><a href="#cb19-118" aria-hidden="true" tabindex="-1"></a>k <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb19-119"><a href="#cb19-119" aria-hidden="true" tabindex="-1"></a>cut_count <span class="ot">&lt;-</span> <span class="fu">median</span>(qc<span class="sc">$</span>log10_counts) <span class="sc">-</span> k <span class="sc">*</span> <span class="fu">mad</span>(qc<span class="sc">$</span>log10_counts)</span>
+<span id="cb19-120"><a href="#cb19-120" aria-hidden="true" tabindex="-1"></a>cut_feature <span class="ot">&lt;-</span> <span class="fu">median</span>(qc<span class="sc">$</span>log10_features) <span class="sc">-</span> k <span class="sc">*</span> <span class="fu">mad</span>(qc<span class="sc">$</span>log10_features)</span>
+<span id="cb19-121"><a href="#cb19-121" aria-hidden="true" tabindex="-1"></a>cut_mt <span class="ot">&lt;-</span> <span class="fu">median</span>(qc<span class="sc">$</span>percent_mt) <span class="sc">+</span> k <span class="sc">*</span> <span class="fu">mad</span>(qc<span class="sc">$</span>percent_mt)</span>
+<span id="cb19-122"><a href="#cb19-122" aria-hidden="true" tabindex="-1"></a>thresholds <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">metric =</span> metrics, <span class="at">threshold =</span> <span class="fu">c</span>(<span class="dv">10</span><span class="sc">^</span>cut_count, <span class="dv">10</span><span class="sc">^</span>cut_feature, cut_mt),</span>
+<span id="cb19-123"><a href="#cb19-123" aria-hidden="true" tabindex="-1"></a>                         <span class="at">direction =</span> <span class="fu">c</span>(<span class="st">"Below"</span>, <span class="st">"Below"</span>, <span class="st">"Above"</span>),</span>
+<span id="cb19-124"><a href="#cb19-124" aria-hidden="true" tabindex="-1"></a>                         <span class="at">scale_for_mad =</span> <span class="fu">c</span>(<span class="st">"log10"</span>, <span class="st">"log10"</span>, <span class="st">"original"</span>), <span class="at">mad_multiplier =</span> k)</span>
+<span id="cb19-125"><a href="#cb19-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-126"><a href="#cb19-126" aria-hidden="true" tabindex="-1"></a>criteria <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"flag_low_counts"</span>, <span class="st">"flag_low_features"</span>, <span class="st">"flag_high_mt"</span>)</span>
+<span id="cb19-127"><a href="#cb19-127" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_low_counts <span class="ot">&lt;-</span> qc<span class="sc">$</span>log10_counts <span class="sc">&lt;</span> cut_count</span>
+<span id="cb19-128"><a href="#cb19-128" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_low_features <span class="ot">&lt;-</span> qc<span class="sc">$</span>log10_features <span class="sc">&lt;</span> cut_feature</span>
+<span id="cb19-129"><a href="#cb19-129" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_high_mt <span class="ot">&lt;-</span> qc<span class="sc">$</span>percent_mt <span class="sc">&gt;</span> cut_mt</span>
+<span id="cb19-130"><a href="#cb19-130" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_any <span class="ot">&lt;-</span> <span class="fu">with</span>(qc, flag_low_counts <span class="sc">|</span> flag_low_features <span class="sc">|</span> flag_high_mt)</span>
+<span id="cb19-131"><a href="#cb19-131" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_n <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(qc[criteria])</span>
+<span id="cb19-132"><a href="#cb19-132" aria-hidden="true" tabindex="-1"></a>qc<span class="sc">$</span>flag_min2 <span class="ot">&lt;-</span> qc<span class="sc">$</span>flag_n <span class="sc">&gt;=</span> <span class="dv">2</span></span>
+<span id="cb19-133"><a href="#cb19-133" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">sum</span>(qc<span class="sc">$</span>flag_any) <span class="sc">==</span> expected<span class="sc">$</span>flagged, <span class="fu">sum</span>(qc<span class="sc">$</span>flag_min2) <span class="sc">==</span> <span class="dv">214</span>L)</span>
+<span id="cb19-134"><a href="#cb19-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-135"><a href="#cb19-135" aria-hidden="true" tabindex="-1"></a>flags <span class="ot">&lt;-</span> <span class="fu">c</span>(criteria, <span class="st">"flag_any"</span>, <span class="st">"flag_min2"</span>)</span>
+<span id="cb19-136"><a href="#cb19-136" aria-hidden="true" tabindex="-1"></a>flag_summary <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">criterion =</span> flags, <span class="at">spots =</span> <span class="fu">unname</span>(<span class="fu">colSums</span>(qc[flags])))</span>
+<span id="cb19-137"><a href="#cb19-137" aria-hidden="true" tabindex="-1"></a>flag_summary<span class="sc">$</span>percentage <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> flag_summary<span class="sc">$</span>spots <span class="sc">/</span> <span class="fu">nrow</span>(qc)</span>
+<span id="cb19-138"><a href="#cb19-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-139"><a href="#cb19-139" aria-hidden="true" tabindex="-1"></a>combinations <span class="ot">&lt;-</span> qc <span class="sc">|&gt;</span></span>
+<span id="cb19-140"><a href="#cb19-140" aria-hidden="true" tabindex="-1"></a>  <span class="fu">count</span>(flag_low_counts, flag_low_features, flag_high_mt, <span class="at">name =</span> <span class="st">"spots"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb19-141"><a href="#cb19-141" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">criteria_met =</span> flag_low_counts <span class="sc">+</span> flag_low_features <span class="sc">+</span> flag_high_mt,</span>
+<span id="cb19-142"><a href="#cb19-142" aria-hidden="true" tabindex="-1"></a>         <span class="at">percentage =</span> <span class="dv">100</span> <span class="sc">*</span> spots <span class="sc">/</span> <span class="fu">nrow</span>(qc)) <span class="sc">|&gt;</span></span>
+<span id="cb19-143"><a href="#cb19-143" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(criteria_met, <span class="fu">desc</span>(spots))</span>
+<span id="cb19-144"><a href="#cb19-144" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">sum</span>(combinations<span class="sc">$</span>spots) <span class="sc">==</span> <span class="fu">nrow</span>(qc))</span>
+<span id="cb19-145"><a href="#cb19-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-146"><a href="#cb19-146" aria-hidden="true" tabindex="-1"></a>flag_meta <span class="ot">&lt;-</span> qc[<span class="fu">c</span>(flags, <span class="st">"flag_n"</span>)]</span>
+<span id="cb19-147"><a href="#cb19-147" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(flag_meta) <span class="ot">&lt;-</span> qc<span class="sc">$</span>spot</span>
+<span id="cb19-148"><a href="#cb19-148" aria-hidden="true" tabindex="-1"></a>flag_meta<span class="sc">$</span>qc_flag <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">ifelse</span>(qc<span class="sc">$</span>flag_any, <span class="st">"Flagged"</span>, <span class="st">"Unflagged"</span>), <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"Unflagged"</span>, <span class="st">"Flagged"</span>))</span>
+<span id="cb19-149"><a href="#cb19-149" aria-hidden="true" tabindex="-1"></a>flag_meta<span class="sc">$</span>qc_flag_level <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">"Unflagged"</span>, <span class="st">"One criterion"</span>, <span class="st">"Two or more criteria"</span>)[<span class="fu">pmin</span>(qc<span class="sc">$</span>flag_n, <span class="dv">2</span>) <span class="sc">+</span> <span class="dv">1</span>],</span>
+<span id="cb19-150"><a href="#cb19-150" aria-hidden="true" tabindex="-1"></a>                                  <span class="at">levels =</span> <span class="fu">names</span>(level_colours))</span>
+<span id="cb19-151"><a href="#cb19-151" aria-hidden="true" tabindex="-1"></a>breast <span class="ot">&lt;-</span> <span class="fu">AddMetaData</span>(breast, <span class="at">metadata =</span> flag_meta)</span>
+<span id="cb19-152"><a href="#cb19-152" aria-hidden="true" tabindex="-1"></a><span class="fu">check_object</span>(breast)</span>
+<span id="cb19-153"><a href="#cb19-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-154"><a href="#cb19-154" aria-hidden="true" tabindex="-1"></a><span class="co"># UMI and gene counts are integers, so "x &lt; threshold" is shown as "x &lt;= ceiling(threshold) - 1".</span></span>
+<span id="cb19-155"><a href="#cb19-155" aria-hidden="true" tabindex="-1"></a>threshold_rule <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb19-156"><a href="#cb19-156" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(<span class="st">"≤"</span>, <span class="fu">fmt_int</span>(<span class="fu">ceiling</span>(<span class="dv">10</span><span class="sc">^</span>cut_count) <span class="sc">-</span> <span class="dv">1</span>), <span class="st">"UMIs"</span>),</span>
+<span id="cb19-157"><a href="#cb19-157" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste</span>(<span class="st">"≤"</span>, <span class="fu">fmt_int</span>(<span class="fu">ceiling</span>(<span class="dv">10</span><span class="sc">^</span>cut_feature) <span class="sc">-</span> <span class="dv">1</span>), <span class="st">"genes"</span>),</span>
+<span id="cb19-158"><a href="#cb19-158" aria-hidden="true" tabindex="-1"></a>  <span class="fu">paste0</span>(<span class="st">"&gt; "</span>, <span class="fu">fmt_num</span>(cut_mt, <span class="dv">2</span>), <span class="st">"%"</span>))</span>
+<span id="cb19-159"><a href="#cb19-159" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="at">Metric =</span> metric_names[metrics], <span class="st">`</span><span class="at">Flag if</span><span class="st">`</span> <span class="ot">=</span> threshold_rule,</span>
+<span id="cb19-160"><a href="#cb19-160" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Threshold basis</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"Median − 3 MAD of log₁₀ UMI counts"</span>,</span>
+<span id="cb19-161"><a href="#cb19-161" aria-hidden="true" tabindex="-1"></a>                                              <span class="st">"Median − 3 MAD of log₁₀ detected genes"</span>,</span>
+<span id="cb19-162"><a href="#cb19-162" aria-hidden="true" tabindex="-1"></a>                                              <span class="st">"Median + 3 MAD of mitochondrial transcript fraction"</span>),</span>
+<span id="cb19-163"><a href="#cb19-163" aria-hidden="true" tabindex="-1"></a>                        <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb19-164"><a href="#cb19-164" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.3"</span>, <span class="st">"QC outlier thresholds. The mitochondrial threshold is rounded for display; calculations use full precision."</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"l"</span>))</span>
+<span id="cb19-165"><a href="#cb19-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-166"><a href="#cb19-166" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="at">Criterion =</span> flag_names[flag_summary<span class="sc">$</span>criterion],</span>
+<span id="cb19-167"><a href="#cb19-167" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Spots =</span> <span class="fu">fmt_int</span>(flag_summary<span class="sc">$</span>spots),</span>
+<span id="cb19-168"><a href="#cb19-168" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Spots (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(flag_summary<span class="sc">$</span>percentage, <span class="dv">1</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb19-169"><a href="#cb19-169" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.4"</span>, <span class="st">"Spots meeting each QC criterion. Criteria overlap; Table 1.5 gives their combinations."</span>,</span>
+<span id="cb19-170"><a href="#cb19-170" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span>
+<span id="cb19-171"><a href="#cb19-171" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-172"><a href="#cb19-172" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="st">`</span><span class="at">Low UMI counts</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">yes_no</span>(combinations<span class="sc">$</span>flag_low_counts),</span>
+<span id="cb19-173"><a href="#cb19-173" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Low gene complexity</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">yes_no</span>(combinations<span class="sc">$</span>flag_low_features),</span>
+<span id="cb19-174"><a href="#cb19-174" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Elevated mitochondrial fraction</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">yes_no</span>(combinations<span class="sc">$</span>flag_high_mt),</span>
+<span id="cb19-175"><a href="#cb19-175" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Criteria met</span><span class="st">`</span> <span class="ot">=</span> combinations<span class="sc">$</span>criteria_met,</span>
+<span id="cb19-176"><a href="#cb19-176" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Spots =</span> <span class="fu">fmt_int</span>(combinations<span class="sc">$</span>spots),</span>
+<span id="cb19-177"><a href="#cb19-177" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Spots (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(combinations<span class="sc">$</span>percentage, <span class="dv">1</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb19-178"><a href="#cb19-178" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.5"</span>, <span class="st">"Combinations of the three QC criteria. Combinations with no spots are omitted."</span>,</span>
+<span id="cb19-179"><a href="#cb19-179" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"c"</span>, <span class="st">"c"</span>, <span class="st">"c"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span>
+<span id="cb19-180"><a href="#cb19-180" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-181"><a href="#cb19-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-182"><a href="#cb19-182" aria-hidden="true" tabindex="-1"></a><span class="fu">## Spatial distribution of QC metrics</span></span>
+<span id="cb19-183"><a href="#cb19-183" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-186"><a href="#cb19-186" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-187"><a href="#cb19-187" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: figure-qc</span></span>
+<span id="cb19-188"><a href="#cb19-188" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 13</span></span>
+<span id="cb19-189"><a href="#cb19-189" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 9</span></span>
+<span id="cb19-190"><a href="#cb19-190" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "**Figure 1.** QC metric distributions (A–C) and their spatial maps (D–F). Dashed lines mark the outlier thresholds in Table 1.3. Spatial colour scales are capped at the 99th percentile of each metric for display."</span></span>
+<span id="cb19-191"><a href="#cb19-191" aria-hidden="true" tabindex="-1"></a>hist_qc <span class="ot">&lt;-</span> <span class="cf">function</span>(x, cutoff, xlab, title) {</span>
+<span id="cb19-192"><a href="#cb19-192" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">value =</span> x), <span class="fu">aes</span>(value)) <span class="sc">+</span></span>
+<span id="cb19-193"><a href="#cb19-193" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">45</span>, <span class="at">fill =</span> ink, <span class="at">colour =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> .<span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb19-194"><a href="#cb19-194" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> cutoff, <span class="at">colour =</span> accent, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">linewidth =</span> .<span class="dv">7</span>) <span class="sc">+</span></span>
+<span id="cb19-195"><a href="#cb19-195" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> xlab, <span class="at">y =</span> <span class="st">"Number of spots"</span>, <span class="at">title =</span> title) <span class="sc">+</span> research_theme</span>
+<span id="cb19-196"><a href="#cb19-196" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-197"><a href="#cb19-197" aria-hidden="true" tabindex="-1"></a>qc_fill <span class="ot">&lt;-</span> <span class="cf">function</span>(name, x, <span class="at">labels =</span> <span class="fu">waiver</span>()) {</span>
+<span id="cb19-198"><a href="#cb19-198" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">name =</span> name, <span class="at">limits =</span> <span class="fu">c</span>(<span class="fu">min</span>(x), <span class="fu">unname</span>(<span class="fu">quantile</span>(x, .<span class="dv">99</span>))),</span>
+<span id="cb19-199"><a href="#cb19-199" aria-hidden="true" tabindex="-1"></a>                       <span class="at">oob =</span> scales<span class="sc">::</span>squish, <span class="at">breaks =</span> scales<span class="sc">::</span><span class="fu">breaks_pretty</span>(<span class="dv">4</span>), <span class="at">labels =</span> labels,</span>
+<span id="cb19-200"><a href="#cb19-200" aria-hidden="true" tabindex="-1"></a>                       <span class="at">guide =</span> <span class="fu">guide_colourbar</span>(<span class="at">title.position =</span> <span class="st">"top"</span>, <span class="at">title.hjust =</span> .<span class="dv">5</span>,</span>
+<span id="cb19-201"><a href="#cb19-201" aria-hidden="true" tabindex="-1"></a>                                               <span class="at">barwidth =</span> grid<span class="sc">::</span><span class="fu">unit</span>(<span class="dv">48</span>, <span class="st">"mm"</span>),</span>
+<span id="cb19-202"><a href="#cb19-202" aria-hidden="true" tabindex="-1"></a>                                               <span class="at">barheight =</span> grid<span class="sc">::</span><span class="fu">unit</span>(<span class="fl">3.5</span>, <span class="st">"mm"</span>)))</span>
+<span id="cb19-203"><a href="#cb19-203" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-204"><a href="#cb19-204" aria-hidden="true" tabindex="-1"></a>map_theme <span class="ot">&lt;-</span> <span class="fu">theme</span>(<span class="at">legend.title =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="fl">9.5</span>), <span class="at">legend.text =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">9</span>),</span>
+<span id="cb19-205"><a href="#cb19-205" aria-hidden="true" tabindex="-1"></a>                   <span class="at">legend.margin =</span> <span class="fu">margin</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>), <span class="at">legend.box.spacing =</span> grid<span class="sc">::</span><span class="fu">unit</span>(<span class="dv">2</span>, <span class="st">"pt"</span>),</span>
+<span id="cb19-206"><a href="#cb19-206" aria-hidden="true" tabindex="-1"></a>                   <span class="at">plot.margin =</span> <span class="fu">margin</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">2</span>, <span class="dv">4</span>))</span>
+<span id="cb19-207"><a href="#cb19-207" aria-hidden="true" tabindex="-1"></a>thousands <span class="ot">&lt;-</span> scales<span class="sc">::</span><span class="fu">label_number</span>(<span class="at">scale =</span> <span class="fl">1e-3</span>, <span class="at">suffix =</span> <span class="st">"k"</span>)</span>
+<span id="cb19-208"><a href="#cb19-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-209"><a href="#cb19-209" aria-hidden="true" tabindex="-1"></a>histograms <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb19-210"><a href="#cb19-210" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist_qc</span>(qc<span class="sc">$</span>log10_counts, cut_count, <span class="fu">expression</span>(log[<span class="dv">10</span>]<span class="sc">~</span><span class="st">"UMI counts per spot"</span>), metric_names[[<span class="st">"counts"</span>]]),</span>
+<span id="cb19-211"><a href="#cb19-211" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist_qc</span>(qc<span class="sc">$</span>log10_features, cut_feature, <span class="fu">expression</span>(log[<span class="dv">10</span>]<span class="sc">~</span><span class="st">"detected genes per spot"</span>), metric_names[[<span class="st">"features"</span>]]),</span>
+<span id="cb19-212"><a href="#cb19-212" aria-hidden="true" tabindex="-1"></a>  <span class="fu">hist_qc</span>(qc<span class="sc">$</span>percent_mt, cut_mt, <span class="st">"Mitochondrial transcript fraction (%)"</span>, <span class="st">"Mitochondrial transcript fraction"</span>))</span>
+<span id="cb19-213"><a href="#cb19-213" aria-hidden="true" tabindex="-1"></a>maps <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb19-214"><a href="#cb19-214" aria-hidden="true" tabindex="-1"></a>  <span class="fu">spatial_map</span>(breast, <span class="st">"nCount_Spatial"</span>, <span class="fu">qc_fill</span>(<span class="st">"UMI counts"</span>, qc<span class="sc">$</span>counts, thousands),</span>
+<span id="cb19-215"><a href="#cb19-215" aria-hidden="true" tabindex="-1"></a>              <span class="at">title =</span> <span class="st">"Spatial UMI counts"</span>) <span class="sc">+</span> map_theme,</span>
+<span id="cb19-216"><a href="#cb19-216" aria-hidden="true" tabindex="-1"></a>  <span class="fu">spatial_map</span>(breast, <span class="st">"nFeature_Spatial"</span>, <span class="fu">qc_fill</span>(<span class="st">"Detected genes"</span>, qc<span class="sc">$</span>features, thousands),</span>
+<span id="cb19-217"><a href="#cb19-217" aria-hidden="true" tabindex="-1"></a>              <span class="at">title =</span> <span class="st">"Spatial gene complexity"</span>) <span class="sc">+</span> map_theme,</span>
+<span id="cb19-218"><a href="#cb19-218" aria-hidden="true" tabindex="-1"></a>  <span class="fu">spatial_map</span>(breast, <span class="st">"percent.mt"</span>, <span class="fu">qc_fill</span>(<span class="st">"Mitochondrial transcript fraction (%)"</span>, qc<span class="sc">$</span>percent_mt),</span>
+<span id="cb19-219"><a href="#cb19-219" aria-hidden="true" tabindex="-1"></a>              <span class="at">title =</span> <span class="st">"Spatial mitochondrial transcript fraction"</span>) <span class="sc">+</span> map_theme)</span>
+<span id="cb19-220"><a href="#cb19-220" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-221"><a href="#cb19-221" aria-hidden="true" tabindex="-1"></a>figure_qc <span class="ot">&lt;-</span> <span class="fu">wrap_plots</span>(<span class="fu">c</span>(histograms, maps), <span class="at">ncol =</span> <span class="dv">3</span>, <span class="at">heights =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">1.4</span>)) <span class="sc">+</span></span>
+<span id="cb19-222"><a href="#cb19-222" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot_annotation</span>(<span class="at">tag_levels =</span> <span class="st">"A"</span>) <span class="sc">&amp;</span></span>
+<span id="cb19-223"><a href="#cb19-223" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">plot.tag =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">size =</span> <span class="dv">12</span>))</span>
+<span id="cb19-224"><a href="#cb19-224" aria-hidden="true" tabindex="-1"></a>figure_qc</span>
+<span id="cb19-225"><a href="#cb19-225" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-226"><a href="#cb19-226" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-227"><a href="#cb19-227" aria-hidden="true" tabindex="-1"></a><span class="fu">### Relationships between QC metrics</span></span>
+<span id="cb19-228"><a href="#cb19-228" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-231"><a href="#cb19-231" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-232"><a href="#cb19-232" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: correlations</span></span>
+<span id="cb19-233"><a href="#cb19-233" aria-hidden="true" tabindex="-1"></a>qc_cor <span class="ot">&lt;-</span> <span class="fu">cor</span>(qc[metrics], <span class="at">method =</span> <span class="st">"spearman"</span>)</span>
+<span id="cb19-234"><a href="#cb19-234" aria-hidden="true" tabindex="-1"></a>cor_display <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">Metric =</span> metric_names[<span class="fu">rownames</span>(qc_cor)],</span>
+<span id="cb19-235"><a href="#cb19-235" aria-hidden="true" tabindex="-1"></a>                          <span class="fu">apply</span>(qc_cor, <span class="dv">2</span>, fmt_num, <span class="at">digits =</span> <span class="dv">3</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb19-236"><a href="#cb19-236" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(cor_display)[<span class="sc">-</span><span class="dv">1</span>] <span class="ot">&lt;-</span> metric_names[<span class="fu">colnames</span>(qc_cor)]</span>
+<span id="cb19-237"><a href="#cb19-237" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(cor_display, <span class="st">"1.6"</span>,</span>
+<span id="cb19-238"><a href="#cb19-238" aria-hidden="true" tabindex="-1"></a>             <span class="st">"Spearman correlations between QC metrics. Correlations are descriptive; neighbouring spots are not independent."</span>,</span>
+<span id="cb19-239"><a href="#cb19-239" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span>
+<span id="cb19-240"><a href="#cb19-240" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-241"><a href="#cb19-241" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-244"><a href="#cb19-244" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-245"><a href="#cb19-245" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: relationship</span></span>
+<span id="cb19-246"><a href="#cb19-246" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 7.5</span></span>
+<span id="cb19-247"><a href="#cb19-247" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 5</span></span>
+<span id="cb19-248"><a href="#cb19-248" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "**Figure S1.** UMI counts and detected genes per spot, coloured by the number of QC criteria met. Dashed lines mark the low-count and low-complexity thresholds."</span></span>
+<span id="cb19-249"><a href="#cb19-249" aria-hidden="true" tabindex="-1"></a>relationship <span class="ot">&lt;-</span> <span class="fu">transform</span>(qc, <span class="at">level =</span> flag_meta[qc<span class="sc">$</span>spot, <span class="st">"qc_flag_level"</span>])</span>
+<span id="cb19-250"><a href="#cb19-250" aria-hidden="true" tabindex="-1"></a>p_relationship <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(relationship[<span class="fu">order</span>(relationship<span class="sc">$</span>flag_n), ],</span>
+<span id="cb19-251"><a href="#cb19-251" aria-hidden="true" tabindex="-1"></a>                         <span class="fu">aes</span>(log10_counts, log10_features, <span class="at">colour =</span> level)) <span class="sc">+</span></span>
+<span id="cb19-252"><a href="#cb19-252" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> .<span class="dv">6</span>, <span class="at">size =</span> .<span class="dv">9</span>) <span class="sc">+</span></span>
+<span id="cb19-253"><a href="#cb19-253" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> cut_count, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey35"</span>) <span class="sc">+</span></span>
+<span id="cb19-254"><a href="#cb19-254" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> cut_feature, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey35"</span>) <span class="sc">+</span></span>
+<span id="cb19-255"><a href="#cb19-255" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> level_colours, <span class="at">drop =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb19-256"><a href="#cb19-256" aria-hidden="true" tabindex="-1"></a>  <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_legend</span>(<span class="at">override.aes =</span> <span class="fu">list</span>(<span class="at">size =</span> <span class="fl">2.6</span>, <span class="at">alpha =</span> <span class="dv">1</span>))) <span class="sc">+</span></span>
+<span id="cb19-257"><a href="#cb19-257" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="fu">expression</span>(log[<span class="dv">10</span>]<span class="sc">~</span><span class="st">"UMI counts per spot"</span>), <span class="at">y =</span> <span class="fu">expression</span>(log[<span class="dv">10</span>]<span class="sc">~</span><span class="st">"detected genes per spot"</span>),</span>
+<span id="cb19-258"><a href="#cb19-258" aria-hidden="true" tabindex="-1"></a>       <span class="at">colour =</span> <span class="st">"QC criteria met"</span>) <span class="sc">+</span></span>
+<span id="cb19-259"><a href="#cb19-259" aria-hidden="true" tabindex="-1"></a>  research_theme <span class="sc">+</span></span>
+<span id="cb19-260"><a href="#cb19-260" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.key.spacing.y =</span> grid<span class="sc">::</span><span class="fu">unit</span>(<span class="dv">5</span>, <span class="st">"pt"</span>), <span class="at">legend.title =</span> <span class="fu">element_text</span>(<span class="at">margin =</span> <span class="fu">margin</span>(<span class="at">b =</span> <span class="dv">6</span>)))</span>
+<span id="cb19-261"><a href="#cb19-261" aria-hidden="true" tabindex="-1"></a>p_relationship</span>
+<span id="cb19-262"><a href="#cb19-262" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-263"><a href="#cb19-263" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-266"><a href="#cb19-266" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-267"><a href="#cb19-267" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: spatial-flags</span></span>
+<span id="cb19-268"><a href="#cb19-268" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-width: 7</span></span>
+<span id="cb19-269"><a href="#cb19-269" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-height: 7.5</span></span>
+<span id="cb19-270"><a href="#cb19-270" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-cap: "**Figure S2.** Spots by number of QC criteria met. All spots are retained in the primary analysis."</span></span>
+<span id="cb19-271"><a href="#cb19-271" aria-hidden="true" tabindex="-1"></a>p_flags <span class="ot">&lt;-</span> <span class="fu">SpatialDimPlot</span>(breast, <span class="at">group.by =</span> <span class="st">"qc_flag_level"</span>, <span class="at">images =</span> <span class="st">"breast_cancer"</span>,</span>
+<span id="cb19-272"><a href="#cb19-272" aria-hidden="true" tabindex="-1"></a>                          <span class="at">cols =</span> level_colours, <span class="at">image.alpha =</span> .<span class="dv">35</span>, <span class="at">pt.size.factor =</span> <span class="fl">2.2</span>,</span>
+<span id="cb19-273"><a href="#cb19-273" aria-hidden="true" tabindex="-1"></a>                          <span class="at">combine =</span> <span class="cn">FALSE</span>)[[<span class="dv">1</span>]] <span class="sc">+</span></span>
+<span id="cb19-274"><a href="#cb19-274" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Spatial distribution of QC flags"</span>, <span class="at">fill =</span> <span class="st">"QC flags"</span>, <span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb19-275"><a href="#cb19-275" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>, <span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">size =</span> <span class="dv">11</span>))</span>
+<span id="cb19-276"><a href="#cb19-276" aria-hidden="true" tabindex="-1"></a>p_flags</span>
+<span id="cb19-277"><a href="#cb19-277" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-278"><a href="#cb19-278" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-279"><a href="#cb19-279" aria-hidden="true" tabindex="-1"></a><span class="fu">## Results and spot retention</span></span>
+<span id="cb19-280"><a href="#cb19-280" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-283"><a href="#cb19-283" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-284"><a href="#cb19-284" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: retention</span></span>
+<span id="cb19-285"><a href="#cb19-285" aria-hidden="true" tabindex="-1"></a>retention <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb19-286"><a href="#cb19-286" aria-hidden="true" tabindex="-1"></a>  <span class="at">category =</span> <span class="fu">c</span>(<span class="st">"Imported"</span>, <span class="st">"Flagged (union)"</span>, <span class="st">"Primary retained"</span>, <span class="st">"Primary excluded"</span>,</span>
+<span id="cb19-287"><a href="#cb19-287" aria-hidden="true" tabindex="-1"></a>               <span class="st">"Sensitivity candidate retained"</span>, <span class="st">"Flagged (two or more criteria)"</span>,</span>
+<span id="cb19-288"><a href="#cb19-288" aria-hidden="true" tabindex="-1"></a>               <span class="st">"Selective sensitivity retained"</span>),</span>
+<span id="cb19-289"><a href="#cb19-289" aria-hidden="true" tabindex="-1"></a>  <span class="at">spots =</span> <span class="fu">c</span>(<span class="fu">nrow</span>(qc), <span class="fu">sum</span>(qc<span class="sc">$</span>flag_any), <span class="fu">ncol</span>(breast), <span class="dv">0</span>L, <span class="fu">sum</span>(<span class="sc">!</span>qc<span class="sc">$</span>flag_any),</span>
+<span id="cb19-290"><a href="#cb19-290" aria-hidden="true" tabindex="-1"></a>            <span class="fu">sum</span>(qc<span class="sc">$</span>flag_min2), <span class="fu">sum</span>(<span class="sc">!</span>qc<span class="sc">$</span>flag_min2)))</span>
+<span id="cb19-291"><a href="#cb19-291" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-292"><a href="#cb19-292" aria-hidden="true" tabindex="-1"></a>excluded <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>L, <span class="fu">sum</span>(qc<span class="sc">$</span>flag_any), <span class="fu">sum</span>(qc<span class="sc">$</span>flag_min2))</span>
+<span id="cb19-293"><a href="#cb19-293" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="st">`</span><span class="at">Analysis population</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="st">"Primary"</span>, <span class="st">"Union-filter sensitivity"</span>, <span class="st">"Selective sensitivity"</span>),</span>
+<span id="cb19-294"><a href="#cb19-294" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Definition =</span> <span class="fu">c</span>(<span class="st">"All spots"</span>, <span class="st">"Excludes spots meeting any QC criterion"</span>,</span>
+<span id="cb19-295"><a href="#cb19-295" aria-hidden="true" tabindex="-1"></a>                                       <span class="st">"Excludes spots meeting two or more QC criteria"</span>),</span>
+<span id="cb19-296"><a href="#cb19-296" aria-hidden="true" tabindex="-1"></a>                        <span class="at">Excluded =</span> <span class="fu">fmt_int</span>(excluded), <span class="at">Retained =</span> <span class="fu">fmt_int</span>(<span class="fu">nrow</span>(qc) <span class="sc">-</span> excluded),</span>
+<span id="cb19-297"><a href="#cb19-297" aria-hidden="true" tabindex="-1"></a>                        <span class="st">`</span><span class="at">Retained (%)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_num</span>(<span class="dv">100</span> <span class="sc">*</span> (<span class="fu">nrow</span>(qc) <span class="sc">-</span> excluded) <span class="sc">/</span> <span class="fu">nrow</span>(qc), <span class="dv">1</span>),</span>
+<span id="cb19-298"><a href="#cb19-298" aria-hidden="true" tabindex="-1"></a>                        <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb19-299"><a href="#cb19-299" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.7"</span>, <span class="st">"Analysis populations carried forward. Sensitivity analyses are performed in Notebook 06."</span>,</span>
+<span id="cb19-300"><a href="#cb19-300" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span>
+<span id="cb19-301"><a href="#cb19-301" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-302"><a href="#cb19-302" aria-hidden="true" tabindex="-1"></a>mt_only <span class="ot">&lt;-</span> <span class="fu">with</span>(qc, flag_high_mt <span class="sc">&amp;</span> <span class="sc">!</span>flag_low_counts <span class="sc">&amp;</span> <span class="sc">!</span>flag_low_features)</span>
+<span id="cb19-303"><a href="#cb19-303" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-304"><a href="#cb19-304" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-305"><a href="#cb19-305" aria-hidden="true" tabindex="-1"></a>Median UMI counts and detected genes were <span class="in">`r fmt_count(median(qc$counts))`</span> and <span class="in">`r fmt_count(median(qc$features))`</span> per spot, and the median mitochondrial transcript fraction was <span class="in">`r fmt_num(median(qc$percent_mt), 2)`</span>%. UMI counts and detected genes were strongly correlated (Spearman ρ = <span class="in">`r fmt_num(qc_cor["counts", "features"], 3)`</span>), and mitochondrial transcript fraction was negatively correlated with both (ρ = <span class="in">`r fmt_num(qc_cor["counts", "percent_mt"], 2)`</span> with UMI counts; Table 1.6).</span>
+<span id="cb19-306"><a href="#cb19-306" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-307"><a href="#cb19-307" aria-hidden="true" tabindex="-1"></a>At least one criterion was met by <span class="in">`r fmt_int(sum(qc$flag_any))`</span> spots (<span class="in">`r fmt_num(100 * mean(qc$flag_any), 1)`</span>%) and at least two by <span class="in">`r fmt_int(sum(qc$flag_min2))`</span> (<span class="in">`r fmt_num(100 * mean(qc$flag_min2), 1)`</span>%; Tables 1.4 and 1.5). Low UMI counts never occurred without low gene complexity. Because these two criteria are highly correlated measures of library size, the two-of-three set is dominated by spots flagged on both: it identifies the lowest-depth spots rather than providing independent evidence of technical failure. Of the <span class="in">`r fmt_int(sum(qc$flag_high_mt))`</span> spots with an elevated mitochondrial transcript fraction, <span class="in">`r fmt_int(sum(mt_only))`</span> met no other criterion; their median UMI count (<span class="in">`r fmt_count(median(qc$counts[mt_only]))`</span>) was below the section median but well above the low-count threshold.</span>
+<span id="cb19-308"><a href="#cb19-308" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-309"><a href="#cb19-309" aria-hidden="true" tabindex="-1"></a>Flagged spots are concentrated in contiguous regions, with some isolated flagged spots (Figure S2). This pattern is compatible with tissue composition as well as technical variation: sparsely cellular regions such as adipose tissue or loose stroma yield fewer UMIs, and mitochondrial transcript fraction varies between cell types as well as with cell damage. QC metrics alone cannot separate these explanations, so all <span class="in">`r fmt_int(ncol(breast))`</span> spots are retained in the primary analysis (Table 1.7). Notebook 02 reports flags by transcriptional cluster.</span>
+<span id="cb19-310"><a href="#cb19-310" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-311"><a href="#cb19-311" aria-hidden="true" tabindex="-1"></a><span class="fu">### Limitations</span></span>
+<span id="cb19-312"><a href="#cb19-312" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-313"><a href="#cb19-313" aria-hidden="true" tabindex="-1"></a>Thresholds are data-driven and defined across the whole section. The filtered matrix does not allow assessment of off-tissue background or ambient RNA. Spots contain several cells, and a single section cannot support patient-level inference.</span>
+<span id="cb19-314"><a href="#cb19-314" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-315"><a href="#cb19-315" aria-hidden="true" tabindex="-1"></a><span class="fu">## Export</span></span>
+<span id="cb19-316"><a href="#cb19-316" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-319"><a href="#cb19-319" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-320"><a href="#cb19-320" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: export</span></span>
+<span id="cb19-321"><a href="#cb19-321" aria-hidden="true" tabindex="-1"></a><span class="fu">write_tables</span>(<span class="fu">list</span>(<span class="at">input_manifest =</span> manifest, <span class="at">qc_spot_metrics =</span> qc, <span class="at">qc_summary =</span> qc_summary,</span>
+<span id="cb19-322"><a href="#cb19-322" aria-hidden="true" tabindex="-1"></a>                  <span class="at">qc_thresholds =</span> thresholds, <span class="at">qc_flag_summary =</span> flag_summary,</span>
+<span id="cb19-323"><a href="#cb19-323" aria-hidden="true" tabindex="-1"></a>                  <span class="at">qc_flag_combinations =</span> combinations, <span class="at">qc_retention_summary =</span> retention,</span>
+<span id="cb19-324"><a href="#cb19-324" aria-hidden="true" tabindex="-1"></a>                  <span class="at">qc_correlations =</span> <span class="fu">data.frame</span>(<span class="at">metric =</span> <span class="fu">rownames</span>(qc_cor), qc_cor, <span class="at">row.names =</span> <span class="cn">NULL</span>)),</span>
+<span id="cb19-325"><a href="#cb19-325" aria-hidden="true" tabindex="-1"></a>             <span class="at">prefix =</span> <span class="st">""</span>)</span>
+<span id="cb19-326"><a href="#cb19-326" aria-hidden="true" tabindex="-1"></a><span class="fu">save_figure</span>(figure_qc, <span class="st">"figure_01_spatial_qc.png"</span>, <span class="dv">13</span>, <span class="dv">9</span>, <span class="at">dir =</span> paths<span class="sc">$</span>main)</span>
+<span id="cb19-327"><a href="#cb19-327" aria-hidden="true" tabindex="-1"></a><span class="fu">save_figure</span>(p_relationship, <span class="st">"figure_S01_qc_relationship.png"</span>, <span class="fl">7.5</span>, <span class="dv">5</span>)</span>
+<span id="cb19-328"><a href="#cb19-328" aria-hidden="true" tabindex="-1"></a><span class="fu">save_figure</span>(p_flags, <span class="st">"figure_S02_spatial_qc_flags.png"</span>, <span class="dv">7</span>, <span class="fl">7.5</span>)</span>
+<span id="cb19-329"><a href="#cb19-329" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(breast, <span class="fu">file.path</span>(paths<span class="sc">$</span>processed, <span class="st">"01_visium_qc.rds"</span>))</span>
+<span id="cb19-330"><a href="#cb19-330" aria-hidden="true" tabindex="-1"></a><span class="fu">write_session</span>(<span class="st">"01_"</span>)</span>
+<span id="cb19-331"><a href="#cb19-331" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb19-332"><a href="#cb19-332" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-333"><a href="#cb19-333" aria-hidden="true" tabindex="-1"></a><span class="fu">## Appendix: technical provenance {#appendix .unnumbered}</span></span>
+<span id="cb19-334"><a href="#cb19-334" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-337"><a href="#cb19-337" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
+<span id="cb19-338"><a href="#cb19-338" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: appendix</span></span>
+<span id="cb19-339"><a href="#cb19-339" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(<span class="fu">data.frame</span>(<span class="at">File =</span> <span class="fu">paste0</span>(<span class="st">"`"</span>, manifest<span class="sc">$</span>file, <span class="st">"`"</span>), <span class="st">`</span><span class="at">Size (bytes)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">fmt_int</span>(manifest<span class="sc">$</span>size_bytes),</span>
+<span id="cb19-340"><a href="#cb19-340" aria-hidden="true" tabindex="-1"></a>                        <span class="at">MD5 =</span> <span class="fu">paste0</span>(<span class="st">"`"</span>, manifest<span class="sc">$</span>md5, <span class="st">"`"</span>), <span class="at">check.names =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb19-341"><a href="#cb19-341" aria-hidden="true" tabindex="-1"></a>             <span class="st">"1.A1"</span>, <span class="st">"Input files and local MD5 checksums. Checksums have not been verified against the provider."</span>,</span>
+<span id="cb19-342"><a href="#cb19-342" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"l"</span>))</span>
+<span id="cb19-343"><a href="#cb19-343" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-344"><a href="#cb19-344" aria-hidden="true" tabindex="-1"></a>stat_names <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">minimum =</span> <span class="st">"Minimum"</span>, <span class="at">p01 =</span> <span class="st">"1st percentile"</span>, <span class="at">p05 =</span> <span class="st">"5th percentile"</span>, <span class="at">median =</span> <span class="st">"Median"</span>,</span>
+<span id="cb19-345"><a href="#cb19-345" aria-hidden="true" tabindex="-1"></a>                <span class="at">mean =</span> <span class="st">"Mean"</span>, <span class="at">sd =</span> <span class="st">"SD"</span>, <span class="at">mad =</span> <span class="st">"MAD"</span>, <span class="at">p95 =</span> <span class="st">"95th percentile"</span>, <span class="at">p99 =</span> <span class="st">"99th percentile"</span>,</span>
+<span id="cb19-346"><a href="#cb19-346" aria-hidden="true" tabindex="-1"></a>                <span class="at">maximum =</span> <span class="st">"Maximum"</span>)</span>
+<span id="cb19-347"><a href="#cb19-347" aria-hidden="true" tabindex="-1"></a>full_display <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">Statistic =</span> stat_names, <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb19-348"><a href="#cb19-348" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(qc_summary))) {</span>
+<span id="cb19-349"><a href="#cb19-349" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> qc_summary<span class="sc">$</span>metric[i]</span>
+<span id="cb19-350"><a href="#cb19-350" aria-hidden="true" tabindex="-1"></a>  values <span class="ot">&lt;-</span> <span class="fu">unlist</span>(qc_summary[i, <span class="fu">names</span>(stat_names)])</span>
+<span id="cb19-351"><a href="#cb19-351" aria-hidden="true" tabindex="-1"></a>  full_display[[metric_names[[m]]]] <span class="ot">&lt;-</span> <span class="cf">if</span> (m <span class="sc">==</span> <span class="st">"percent_mt"</span>) <span class="fu">fmt_num</span>(values, <span class="dv">2</span>) <span class="cf">else</span> <span class="fu">fmt_num</span>(values, <span class="dv">1</span>)</span>
+<span id="cb19-352"><a href="#cb19-352" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-353"><a href="#cb19-353" aria-hidden="true" tabindex="-1"></a><span class="fu">report_table</span>(full_display, <span class="st">"1.A2"</span>, <span class="st">"Full descriptive statistics for the QC metrics (exported as qc_summary.csv)."</span>,</span>
+<span id="cb19-354"><a href="#cb19-354" aria-hidden="true" tabindex="-1"></a>             <span class="at">align =</span> <span class="fu">c</span>(<span class="st">"l"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>, <span class="st">"r"</span>))</span>
+<span id="cb19-355"><a href="#cb19-355" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+</div></div></div></div></div>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
