@@ -1,0 +1,23 @@
+Freeze 1: 449b1e147dc816db96d91a8aaf53a4adde945a86
+edgeR: 4.10.7
+Donors: 32 (11 BRCA1, 21 controls)
+Genes before filtering: 23296
+Genes tested: 14953
+Genes removed by filtering: 8343
+Approved HGNC mapped: 20412
+FDR < 0.10: 0
+FDR < 0.05: 0
+FDR < 0.10 and |logFC| >= 0.5, annotation eligible: 0
+Eligible before cap, up: 0
+Eligible before cap, down: 0
+After cap and direction rule, up: 0
+After cap and direction rule, down: 0
+Candidate signature genes: 0
+Discovery status: inconclusive_discovery
+TMM factor range: 0.75478 to 1.2115
+Design rank: 3 of 3
+Age range, BRCA1: 27 to 52
+Age range, controls: 19 to 65
+Positive logFC means higher expression in BRCA1.
+Reed scores are descriptive, not validation.
+No Nee expression accessed. No Freeze 2 tag created.
