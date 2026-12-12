@@ -1,3 +1,4 @@
 "spot_set","spots","edges","isolates","median_degree","radius"
 "All spots",4898,14418,0,6,338.759224966642
 "Retained spots",4320,12112,9,6,338.759224966642
+"Selective retained spots",4684,13592,2,6,338.759224966642

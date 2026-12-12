@@ -1,2 +1,2 @@
-"primary_spots","retained_spots","grid_min_ari","grid_max_ari","filtered_ari","lognormalised_ari","refit_panels","filtered_sct_warning_events","fixed_gene_rank_rho","refit_gene_rank_rho","filtered_isolates"
-4898,4320,0.580014302858497,1,0.931989775694659,0.52933199727082,12,292,0.997350685350685,0.997145977145977,9
+"primary_spots","retained_spots","grid_min_ari","grid_max_ari","filtered_ari","lognormalised_ari","refit_panels","filtered_sct_warning_events","fixed_gene_rank_rho","refit_gene_rank_rho","filtered_isolates","selective_spots","selective_ari","selective_sct_warning_events","selective_isolates","glm_ari","glm_warning_events","glm_screen_genes_shared","glm_gene_rank_rho","hallmark_spot_rho"
+4898,4320,0.580014302858497,1,0.931989775694659,0.52933199727082,12,292,0.997350685350685,0.997145977145977,9,4684,0.939095562771649,306,2,0.852428996159586,0,1000,0.999995343995344,0.381706717954825

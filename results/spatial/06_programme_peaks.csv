@@ -47,6 +47,18 @@
 "Refitted SCT","proliferation","Proliferation","median_z","1",0.690748407850826
 "Refitted SCT","secretory","Secretory associated","median_z","4",2.3633587223745
 "Refitted SCT","tcell","T-cell associated","median_z","0",0.804704347976698
+"glmGamPoi SCT","adipocyte","Adipocyte associated","median_z","7",1.01317304700141
+"glmGamPoi SCT","basal","Basal associated","median_z","11",-0.0326391115271234
+"glmGamPoi SCT","endothelial","Endothelial","median_z","0",0.547624568737188
+"glmGamPoi SCT","epithelial","Epithelial / luminal","median_z","5",0.840454693855119
+"glmGamPoi SCT","fibroblast","Fibroblast / ECM","median_z","2",1.01685692833249
+"glmGamPoi SCT","hypoxia","Hypoxia associated","median_z","2",1.27156822885871
+"glmGamPoi SCT","lymphoid","Lymphoid chemokines","median_z","0",0.860477546716023
+"glmGamPoi SCT","matrix","Matrix remodelling","median_z","2",1.52497903503573
+"glmGamPoi SCT","myeloid","Myeloid associated","median_z","0",1.04858208972321
+"glmGamPoi SCT","proliferation","Proliferation","median_z","1",0.703182618126962
+"glmGamPoi SCT","secretory","Secretory associated","median_z","4",2.08020159738906
+"glmGamPoi SCT","tcell","T-cell associated","median_z","0",0.796329666641313
 "Panel mean","adipocyte","Adipocyte associated","mean_z","7",3.40688614668567
 "Panel mean","basal","Basal associated","mean_z","3",0.977743694798012
 "Panel mean","endothelial","Endothelial","mean_z","0",0.62063933794059
@@ -95,3 +107,15 @@
 "Refitted SCT","proliferation","Proliferation","mean_z","1",0.653888077821555
 "Refitted SCT","secretory","Secretory associated","mean_z","4",2.31227041124225
 "Refitted SCT","tcell","T-cell associated","mean_z","0",1.03039026435489
+"glmGamPoi SCT","adipocyte","Adipocyte associated","mean_z","7",2.31644239329431
+"glmGamPoi SCT","basal","Basal associated","mean_z","3",0.918429709036917
+"glmGamPoi SCT","endothelial","Endothelial","mean_z","0",0.741413285443535
+"glmGamPoi SCT","epithelial","Epithelial / luminal","mean_z","5",0.80376385900512
+"glmGamPoi SCT","fibroblast","Fibroblast / ECM","mean_z","2",1.00400095034457
+"glmGamPoi SCT","hypoxia","Hypoxia associated","mean_z","2",1.50645727425183
+"glmGamPoi SCT","lymphoid","Lymphoid chemokines","mean_z","0",1.01788739347053
+"glmGamPoi SCT","matrix","Matrix remodelling","mean_z","2",1.58716342880724
+"glmGamPoi SCT","myeloid","Myeloid associated","mean_z","0",1.14756844268405
+"glmGamPoi SCT","proliferation","Proliferation","mean_z","1",0.657843602522371
+"glmGamPoi SCT","secretory","Secretory associated","mean_z","4",2.05254267593881
+"glmGamPoi SCT","tcell","T-cell associated","mean_z","0",1.01601024266985
