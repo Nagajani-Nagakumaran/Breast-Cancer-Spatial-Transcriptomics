@@ -1,7 +1,7 @@
 # BRCA1-associated breast fibroblast states across cohorts
-## Part B — Core research results (12 December 2026)
+## Part B — Completed research results (12 December 2026)
 
-**Status:** All applicable core analyses completed. Exploratory signature-exclusion and SHAP experiments were not performed. This report does not modify the frozen protocol or results.
+**Status:** All applicable core analyses and two exploratory extensions completed. This report does not modify the frozen protocol or results.
 
 ### Research questions and design
 
@@ -47,13 +47,59 @@ PCA retained the most signature information internally; full inVAE achieved the 
 
 Study information remained highly detectable (invariant inVAE 94.4% balanced accuracy). Lower predictability came with lower signature retention; spurious inVAE had the lowest study predictability but also fewer dimensions. Invariant inVAE had negative Nee R² in all five study-predictability folds. This study does not establish successful disentanglement or causal invariance.
 
+### Exploratory extension 1: direct signature-feature exclusion
+
+All 100 reconstructed pre-CAF genes were excluded from input feature selection in the same 15 Reed folds, retaining 2,000 input genes, the original top-50 target, normalization denominator and model settings. Nee was not re-evaluated. The extension was specified after core results, before extension training.
+
+| Representation | Original R² | Excluded R² | ΔR² | Excluded AUROC |
+| --- | ---: | ---: | ---: | ---: |
+| PCA | 0.699 | 0.667 | -0.031 | 0.587 |
+| scVI | 0.654 | 0.632 | -0.023 | 0.535 |
+| inVAE_full | 0.665 | 0.630 | -0.036 | 0.482 |
+| inVAE_invariant | 0.603 | 0.577 | -0.026 | 0.483 |
+| inVAE_spurious | 0.274 | 0.253 | -0.021 | 0.483 |
+
+![Signature exclusion](figures/signature_exclusion.png)
+
+All five representations retained most of the original mean R². The reduction ranged from 0.021 to 0.036. This supports indirect predictability of the score from the remaining expression features under the tested conditions, not independence from the target (shared normalization and correlated expression remain), nor independent biological validation. All excluded-feature genotype AUROC intervals include 0.5.
+
+### Exploratory extension 2: SHAP and attribution stability
+
+Exact interventional SHAP for linear log-odds was calculated analytically using training donor means as background; no SHAP package was needed. Original held-out genotype classifier probabilities were reproduced (maximum discrepancy 1.11e-16). No deep representation refitting or external genotype re-evaluation was performed. PCA gene-space SHAP is a distinct feature game based on the affine composition of the PCA, scaler and classifier; it is not a redistribution of latent SHAP. Nonlinear gene-level attributions were not performed.
+
+| Representation | Genotype top-three SHAP share | Sorted profile TV | Study linear probe BA |
+| --- | ---: | ---: | ---: |
+| PCA | 0.390 | 0.114 | 1.000 |
+| scVI | 0.381 | 0.099 | 1.000 |
+| inVAE_full | 0.360 | 0.098 | 1.000 |
+| inVAE_invariant | 0.438 | 0.131 | 1.000 |
+| inVAE_spurious | 0.849 | 0.171 | 0.874 |
+
+![Study linear probe and SHAP concentration](figures/shap_summary.png)
+
+Sorted attribution profiles describe concentration, not latent-coordinate correspondence or rotation-invariant factor identity. Three of five spurious dimensions are 60% of that space, whereas three of twenty full dimensions are 15%; concentration is not directly comparable without acknowledging dimension count. Full inVAE invariant/spurious blocks contributed 79.1%/20.9% of mean absolute SHAP for genotype, and 72.2%/27.8% for study (15/5 dimensions). Neither split establishes biological–technical disentanglement.
+
+PCA gene attribution across 15 folds: 2,106 unique selected genes, 51 ever in a top-20 set, mean pairwise Jaccard 0.465, shared top-20 coefficient-sign agreement 0.992 across 1,320 pairwise shared-gene comparisons. Three genes appeared in all 15 top-20 sets. Their symbols were mapped from the original primary DE table, with original DE FDR included for context.
+
+| Gene | Ensembl | Top-20 folds | Mean absolute logit SHAP | Primary DE FDR |
+| --- | --- | ---: | ---: | ---: |
+| HSPA1A | ENSG00000204389 | 15/15 | 0.264 | 0.906 |
+| HSPA1B | ENSG00000204388 | 15/15 | 0.248 | 0.876 |
+| JUN | ENSG00000177606 | 15/15 | 0.157 | 0.580 |
+
+All three had positive classifier coefficients in all folds. These are descriptive model attributions; no gene meets primary FDR < 0.10, the genotype classifier is weak, and overlapping training sets preclude independent stability claims. No biomarker shortlist is proposed. Gene correlations and the interventional background choice affect interpretation.
+
+The separate donor-mean linear study probe achieved mean held-out balanced accuracy of 1.0 in PCA, scVI, full and invariant inVAE, and 0.874 in spurious inVAE. This is not the original cell-level kNN study probe and is not external validation. It reinforces that study-associated information is readily recoverable, not that all such information is technical or causal. inVAE was study-conditioned in this experiment.
+
+Numerical amendment: the first run stopped at a 2.75e-5 gene-logit discrepancy against a 2e-5 tolerance. Gene donor means were recomputed in float64, with a separate affine additivity gate of 1e-9 and original-logit comparison gate of 1e-4. Final maximum errors: original logit 2.68e-5, affine additivity 9.77e-15, latent additivity 2.66e-15 (from full-precision TSV; JSON table rounds some errors to zero). The classifier probability gate remained 1e-6. No original model predictions were changed. See the amendment in `../AIM2_SHAP_SPEC.md`.
+
 ### Limitations and interpretation
 
 - Surgical procedure is confounded with carrier group; study also differs in chemistry, enrichment, clinical history and recruitment. Reed controls are not confirmed genetic noncarriers. These designs cannot isolate genotype causality.
 - A small number of independent donors limits statistical precision despite many cells. Resampled folds overlap; conditional AUROC bootstrap intervals do not include representation refitting uncertainty. The external cohorts have distinct score distributions; internal/external R² differences are descriptive, not controlled robustness estimates.
-- The reconstructed signature comes from Nee, not an independent biological target in Nee. Many signature genes were model inputs (36–40/50 in internal PCA, 39/50 in external evaluation, 38–40/50 in the study experiment). Score retention is not proof of independent biological discovery. No signature-exclusion sensitivity was performed.
+- The reconstructed signature comes from Nee, not an independent biological target in Nee. Many signature genes were model inputs (36–40/50 in internal PCA, 39/50 in external evaluation, 38–40/50 in the study experiment). Score retention is not proof of independent biological discovery. The subsequent feature-exclusion sensitivity retained the original library-size normalization, so direct feature exclusion does not imply statistical independence.
 - Model covariates and dimensionality differ: inVAE receives age and fraction or study, whereas scVI is unconditioned. Reed-only inVAE uses missing fraction at Nee inference; joint inVAE changes the nominated spurious covariate as well as the data. This is not a benchmark against batch-conditioned scVI or evidence of optimal architectures. Forty epochs do not establish convergence.
-- Lower study predictability does not prove removal of purely technical information, because study also represents biological differences. SHAP was not performed and no gene-attribution claim is made.
+- Lower study predictability does not prove removal of purely technical information, because study also represents biological differences. Exploratory SHAP describes fitted prediction behavior, not biomarkers or causal effects.
 - A model cannot be recommended for clinical prediction from these results. External AUROC estimates are exploratory, small-sample and conditional.
 
 ### Conclusion
@@ -65,10 +111,12 @@ Under the fixed configurations, representation learning preserved aspects of a d
 - Freeze 1: `449b1e147dc816db96d91a8aaf53a4adde945a86`
 - Freeze 2: `e5d7ad96f83227e1daf25f168c025f55148b2edb`
 - Study experiment: `332cc012cd2e6fc44e7808a9810695404fabff43`
+- Signature-exclusion experiment: `9521c31663a3ef41cc26acbe40bd147d72464c82`
+- SHAP numerical amendment and run: `fb75335a7a3bb3e950ebb89c08bbe2f42627163e`
 - inVAE source revision: `6264e24701f9921bdb9830358aff801770f82ea1`
 - Source result hashes are in [source_checksums.tsv](source_checksums.tsv). Numeric tables in [tables/](tables/) are aggregate outputs only. The full local run artifacts are not included.
-- The analysis specifications, environment definitions and scripts 00–12 in the repository document the workflow. The original Part A release is unchanged.
-- Report verification: aggregate results and fold averages were checked against supplied result archives; no refitting of models or donor-level prediction verification was performed for this report.
+- The analysis specifications, environment definitions and scripts 00–14 in the repository document the workflow. The original Part A release is unchanged.
+- Report verification: aggregate results and fold averages were checked against supplied result archives; no independent refitting or access to individual donor predictions was performed for this report. SHAP probability reproduction is reported from the local script checks. Gene top-set pairwise overlaps cannot be independently reconstructed from the aggregate gene export.
 
 ### Source references
 
