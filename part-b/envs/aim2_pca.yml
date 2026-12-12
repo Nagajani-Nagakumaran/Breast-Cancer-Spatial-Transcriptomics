@@ -1,0 +1,11 @@
+name: partb-aim2-pca
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - numpy=1.26
+  - scipy=1.15
+  - pandas=2.2
+  - h5py=3.13
+  - scikit-learn=1.6
