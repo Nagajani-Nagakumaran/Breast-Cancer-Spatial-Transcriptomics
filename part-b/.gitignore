@@ -1,0 +1,13 @@
+# Part B: large data, processed objects and model checkpoints stay local
+data/
+models/
+*.h5ad
+*.h5
+*.pt
+*.ckpt
+.ipynb_checkpoints/
+__pycache__/
+# Phase 0 audit outputs hold donor-level metadata and local paths: untracked until reviewed
+results/00_audit/
+# Donor-level clinical metadata: kept local, never committed
+local/

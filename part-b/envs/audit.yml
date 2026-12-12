@@ -1,0 +1,9 @@
+# Minimal environment for the Phase 0 metadata audit (read-only HDF5 access).
+name: partb-audit
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - h5py>=3.10
+  - numpy>=1.26
+  - pandas>=2.1
