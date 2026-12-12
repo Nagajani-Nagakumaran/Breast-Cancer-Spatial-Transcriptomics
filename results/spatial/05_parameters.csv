@@ -9,7 +9,7 @@
 "local_weights","Row-standardised radius adjacency"
 "global_expression","SCT Pearson residuals"
 "permutation_alternative","Greater; plus-one correction"
-"input_md5","e79090cbb3d37bab865e78183f553015"
+"input_md5","acb49aafad43b2649f2ab3b9f22743e4"
 "baseline_md5","b0ed80ec7b5554518394b170fb82ed29"
 "panel_coverage_md5","0dde759e6734f83ea2a8566a61694e8b"
 "primary_weights","Immediate neighbours"
