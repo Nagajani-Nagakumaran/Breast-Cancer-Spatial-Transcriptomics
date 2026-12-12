@@ -1,0 +1,890 @@
+---
+title: "Robustness and sensitivity"
+author: "Nagajani Nagakumaran"
+---
+
+## Data and setup
+
+This notebook tests whether the main results of Notebooks 02–05 depend on clustering parameters, QC filtering, normalisation, the SCTransform estimator, programme scoring or spatial weighting. The primary analysis is the reference throughout and is not changed. All comparisons are within one tissue section: they assess robustness to analytical choices, not generalisation to other samples or patients. Inputs, settings and checksums are listed in the [technical appendix](#appendix).
+
+```{r}
+#| label: setup
+project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
+source(file.path(project_root, "visium_spatial", "R", "setup.R"))
+source(file.path(project_root, "visium_spatial", "R", "report.R"))
+
+hallmark_version <- "2025.1.Hs"
+hallmark_file <- file.path(project_root, "visium_spatial", "resources",
+                           paste0("h.all.v", hallmark_version, ".symbols.gmt"))
+inputs <- c(qc = file.path(paths$processed, "01_visium_qc.rds"),
+            primary = file.path(paths$processed, "04_visium_programmes.rds"),
+            panels = file.path(paths$results, "04_panels.csv"),
+            coverage = file.path(paths$results, "04_panel_coverage.csv"),
+            spatial = file.path(paths$results, "05_selected_spatial.csv"),
+            global = file.path(paths$results, "05_global_moran.csv"),
+            graph = file.path(paths$results, "05_graph_summary.csv"),
+            normalisation = file.path(paths$results, "02_normalisation.csv"),
+            neighbour = file.path(paths$results, "05_neighbour_moran.csv"),
+            components = file.path(paths$results, "04_component_qc_correlations.csv"),
+            interpretation = file.path(paths$results, "04_cluster_interpretation.csv"),
+            hallmark = hallmark_file)
+stopifnot(all(file.exists(inputs)))
+cfg <- list(pcs = c(20L, 30L, 40L), resolutions = c(.3, .5, .8),
+            primary_pcs = params$graph_pcs, primary_resolution = params$resolution, k = params$k,
+            hvg = params$hvg, pca_n = params$pcs, sct_seed = params$sct_seed,
+            pca_seed = params$pca_seed, graph_seed = params$graph_seed, nbin = 24L, ctrl = 100L,
+            score_seed = 1L, radius_multiplier = params$radius_multiplier, spline_df = 3L,
+            moran_block = params$moran_block)
+
+primary <- readRDS(inputs[["primary"]])
+DefaultAssay(primary) <- "SCT"
+check_object(primary)
+spots <- colnames(primary)
+meta <- primary[[]]
+stopifnot(length(spots) == expected$spots, sum(meta$flag_any) == expected$flagged,
+          is.logical(meta$flag_min2), !anyNA(meta$flag_min2), sum(meta$flag_min2) == 214L)
+retained <- spots[!meta$flag_any]                # union filter
+selective_retained <- spots[!meta$flag_min2]      # two or more criteria
+stopifnot(length(retained) == 4320L, length(selective_retained) == 4684L)
+labels <- setNames(as.character(meta$seurat_clusters), spots)
+clusters <- as.character(sort(as.integer(unique(labels))))
+stopifnot(length(clusters) == expected$clusters, !anyNA(labels))
+
+panel_table <- read.csv(inputs[["panels"]])
+coverage <- read.csv(inputs[["coverage"]])
+active <- coverage$id[coverage$eligible]
+stopifnot(length(active) == 12L, !anyDuplicated(active))
+panels <- setNames(lapply(active, function(id) panel_table$gene[panel_table$id == id & panel_table$available]), active)
+programme_labels <- setNames(coverage$label[match(active, coverage$id)], active)
+selected <- read.csv(inputs[["spatial"]])
+global <- read.csv(inputs[["global"]])
+neighbour_screen <- read.csv(inputs[["neighbour"]])
+old_graph <- read.csv(inputs[["graph"]])
+stopifnot(nrow(global) == 1000L, !anyDuplicated(global$gene), !anyDuplicated(selected$feature),
+          setequal(neighbour_screen$gene, global$gene))
+
+scenario_colours <- c("Union-filtered SCT" = "#E69F00", "Selective-filtered SCT" = accent,
+                      "Log-normalised" = "#7461A5", "glmGamPoi SCT" = "#48834F")
+score_colours <- c("Fixed scores" = ink, "Refitted SCT" = "#E69F00", "glmGamPoi SCT" = "#48834F", "Panel mean" = "#7461A5")
+safe_cor <- function(x, y) {
+  keep <- is.finite(x) & is.finite(y)
+  if (sum(keep) < 3L || length(unique(x[keep])) < 2L || length(unique(y[keep])) < 2L) return(NA_real_)
+  cor(x[keep], y[keep], method = "spearman")
+}
+```
+
+## Clustering parameter sensitivity
+
+The primary SCT PCA was held fixed. Neighbour graphs were rebuilt for 20, 30 and 40 PCs, each clustered at Louvain resolutions 0.3, 0.5 and 0.8 (k = 20). Agreement with the primary partition is measured by the adjusted Rand index (ARI; 1 for identical partitions, about 0 for chance agreement). For each primary cluster, the Jaccard index with its best-matching alternative cluster is also reported; matches need not be one-to-one.
+
+```{r}
+#| label: clustering-grid
+make_graph <- function(object, pcs) {
+  set.seed(cfg$graph_seed)
+  FindNeighbors(object, reduction = "pca", dims = seq_len(pcs), k.param = cfg$k,
+                nn.method = "annoy", verbose = FALSE)
+}
+cluster_graph <- function(object, resolution) {
+  FindClusters(object, resolution = resolution, algorithm = 1,
+               random.seed = cfg$graph_seed, verbose = FALSE)
+}
+get_labels <- function(object) setNames(as.character(object$seurat_clusters), colnames(object))
+compare_partition <- function(current, scenario, pcs, resolution) {
+  common <- names(current)
+  stopifnot(!anyDuplicated(common), all(common %in% spots), !anyNA(current))
+  data.frame(scenario = scenario, pcs = pcs, resolution = resolution,
+             spots = length(common), reference_clusters = length(unique(labels[common])),
+             clusters = length(unique(current)), ari = adjusted_rand(labels[common], current))
+}
+match_clusters <- function(current, scenario, pcs, resolution) {
+  tab <- table(reference = labels[names(current)], alternative = current)
+  j <- tab / (outer(rowSums(tab), colSums(tab), "+") - tab)
+  idx <- max.col(j, ties.method = "first")
+  data.frame(scenario = scenario, pcs = pcs, resolution = resolution,
+             reference_cluster = rownames(tab), best_cluster = colnames(tab)[idx],
+             reference_spots = as.integer(rowSums(tab)),
+             alternative_spots = as.integer(colSums(tab)[idx]),
+             shared = as.integer(tab[cbind(seq_len(nrow(tab)), idx)]),
+             jaccard = as.numeric(j[cbind(seq_len(nrow(j)), idx)]))
+}
+assignment <- function(current, scenario, pcs, resolution) {
+  data.frame(scenario = scenario, pcs = pcs, resolution = resolution,
+             barcode = names(current), cluster = unname(current),
+             reference_cluster = unname(labels[names(current)]))
+}
+grid_results <- grid_matches <- grid_assignments <- list()
+for (pcs in cfg$pcs) {
+  g <- make_graph(primary, pcs)
+  for (res in cfg$resolutions) {
+    fit <- cluster_graph(g, res)
+    lab <- get_labels(fit)
+    stopifnot(identical(names(lab), spots))
+    key <- paste(pcs, res, sep = "_")
+    grid_results[[key]] <- compare_partition(lab, "SCT parameter grid", pcs, res)
+    grid_matches[[key]] <- match_clusters(lab, "SCT parameter grid", pcs, res)
+    grid_assignments[[key]] <- assignment(lab, "SCT parameter grid", pcs, res)
+    rm(fit)
+  }
+  rm(g); invisible(gc())
+}
+grid_summary <- bind_rows(grid_results)
+reference_check <- filter(grid_summary, pcs == cfg$primary_pcs, resolution == cfg$primary_resolution)
+stopifnot(nrow(reference_check) == 1L, abs(reference_check$ari - 1) < 1e-10)
+
+grid_display <- grid_summary |>
+  transmute(PCs = pcs, Resolution = resolution, Clusters = clusters, ARI = fmt_num(ari, 3))
+report_table(grid_display, "6.1", "Agreement of the clustering parameter grid with the primary partition (30 PCs, resolution 0.5; 13 clusters).",
+             align = c("r", "r", "r", "r"))
+```
+
+## QC filtering, normalisation and estimator sensitivity
+
+Four alternative workflows were fitted from raw counts and clustered with 30 PCs at resolution 0.5:
+
+- **Union-filtered SCT:** SCTransform refitted on the 4,320 spots meeting no QC criterion (578 excluded).
+- **Selective-filtered SCT:** refitted on the 4,684 spots meeting fewer than two criteria (214 excluded), as defined in Notebook 01.
+- **Log-normalised:** all spots, log normalisation (scale factor 10,000), VST feature selection and scaling. This compares complete normalisation workflows.
+- **glmGamPoi SCT:** all spots, native SCTransform v2 with the `glmGamPoi_offset` estimator.
+
+Both filtered refits use the primary estimator configuration (`nb_offset`). The `glmGamPoi` fit is an estimator sensitivity analysis; the primary configuration was fixed before this comparison and is not revised in the light of it. For the filtered workflows, spot retention and cluster correspondence are reported separately: Jaccard indices and ARI are computed only on retained spots.
+
+```{r}
+#| label: extract-primary
+expr <- LayerData(primary, assay = "SCT", layer = "data")
+candidate_genes <- selected$feature[selected$family == "Candidate gene"]
+stopifnot(length(candidate_genes) == 8L, all(candidate_genes %in% rownames(expr)),
+          all(paste0("module_", active, "_1") %in% names(meta)))
+C <- t(as.matrix(expr[candidate_genes, spots, drop = FALSE]))
+P <- as.matrix(meta[spots, paste0("module_", active, "_1"), drop = FALSE]); colnames(P) <- active
+panel_genes <- unique(unlist(panels, use.names = FALSE))
+stopifnot(all(panel_genes %in% rownames(expr)))
+# Background-free panel means on the same corrected expression.
+P_mean <- vapply(panels, function(genes) colMeans(as.matrix(expr[genes, spots, drop = FALSE])), numeric(length(spots)))
+rownames(P_mean) <- spots
+residual <- LayerData(primary, assay = "SCT", layer = "scale.data")
+stopifnot(all(global$gene %in% rownames(residual)))
+X_screen <- t(as.matrix(residual[global$gene, spots, drop = FALSE]))
+X_fixed <- X_screen[retained, , drop = FALSE]
+X_fixed_selective <- X_screen[selective_retained, , drop = FALSE]
+primary_hvg <- VariableFeatures(primary, assay = "SCT")
+xy <- spot_coordinates(primary)
+sct_primary_model <- SCTResults(primary[["SCT"]], slot = "arguments")
+stopifnot(sct_primary_model$method == "nb_offset")
+full_graph <- spatial_weights(xy)
+L <- full_graph$neighbour
+
+# Hallmark hypoxia (MSigDB release file), scored with the Notebook 04 settings on primary SCT data.
+gmt <- strsplit(readLines(inputs[["hallmark"]]), "\t")
+hallmark_line <- gmt[[which(vapply(gmt, `[`, character(1), 1) == "HALLMARK_HYPOXIA")]]
+hallmark_genes <- unique(hallmark_line[-(1:2)])
+sct_genes <- rownames(expr)
+hallmark_table <- data.frame(gene = hallmark_genes, in_sct = hallmark_genes %in% sct_genes,
+                             in_hypoxia_panel = hallmark_genes %in% panels[["hypoxia"]])
+hallmark_used <- hallmark_genes[hallmark_table$in_sct]
+stopifnot(length(hallmark_genes) >= 150L, length(hallmark_used) >= 100L)
+primary <- AddModuleScore(primary, features = list(hallmark_used), pool = sct_genes, assay = "SCT", slot = "data",
+                          nbin = cfg$nbin, ctrl = cfg$ctrl, seed = cfg$score_seed, name = "hallmark_hypoxia_", search = FALSE)
+hallmark_score <- setNames(primary[[]][["hallmark_hypoxia_1"]], spots)
+stopifnot(all(is.finite(hallmark_score)))
+rm(primary, expr, residual); invisible(gc())
+```
+
+```{r}
+#| label: refits
+raw <- readRDS(inputs[["qc"]])
+raw_meta <- raw[[]]
+stopifnot(identical(colnames(raw), spots), identical(rownames(raw_meta), spots),
+          identical(unname(raw_meta$flag_any), unname(meta$flag_any)),
+          identical(unname(raw_meta$flag_min2), unname(meta$flag_min2)))
+rm(raw_meta)
+DefaultAssay(raw) <- "Spatial"
+
+fit_sct <- function(object_name, args) {
+  warnings_seen <- character()
+  fit <- withCallingHandlers(
+    do.call("SCTransform", c(list(object = as.name(object_name), assay = "Spatial", new.assay.name = "SCT",
+                                  variable.features.n = cfg$hvg, return.only.var.genes = TRUE,
+                                  seed.use = cfg$sct_seed, verbose = FALSE), args)),
+    warning = function(w) { warnings_seen <<- c(warnings_seen, conditionMessage(w)); invokeRestart("muffleWarning") })
+  DefaultAssay(fit) <- "SCT"
+  list(object = fit, warnings = warnings_seen)
+}
+cluster_fit <- function(object) {
+  object <- RunPCA(object, assay = "SCT", features = VariableFeatures(object, assay = "SCT"), npcs = cfg$pca_n,
+                   seed.use = cfg$pca_seed, verbose = FALSE)
+  get_labels(cluster_graph(make_graph(object, cfg$primary_pcs), cfg$primary_resolution))
+}
+score_programmes <- function(object, cells) {
+  pool <- rownames(LayerData(object, assay = "SCT", layer = "data"))
+  out <- matrix(NA_real_, length(cells), length(active), dimnames = list(cells, active))
+  for (id in active[vapply(panels, function(g) all(g %in% pool), logical(1))]) {
+    object <- AddModuleScore(object, features = list(panels[[id]]), pool = pool,
+                             assay = "SCT", slot = "data", nbin = cfg$nbin, ctrl = cfg$ctrl,
+                             seed = cfg$score_seed, name = "sensitivity_score_", search = FALSE)
+    out[, id] <- object[[]][["sensitivity_score_1"]]
+    object[["sensitivity_score_1"]] <- NULL
+  }
+  out
+}
+warning_table <- function(w, scenario) {
+  if (!length(w)) return(data.frame(scenario = scenario, message = "None", events = 0L))
+  tab <- sort(table(w), decreasing = TRUE)
+  data.frame(scenario = scenario, message = names(tab), events = as.integer(tab))
+}
+
+# Union filter (original sensitivity analysis), primary estimator configuration.
+filtered <- subset(raw, cells = retained)
+stopifnot(identical(colnames(filtered), retained))
+fit <- fit_sct("filtered", sct_primary_args); filtered <- fit$object; sct_warnings <- fit$warnings
+stopifnot(SCTResults(filtered[["SCT"]], slot = "arguments")$method == "nb_offset")
+filt_hvg <- VariableFeatures(filtered, assay = "SCT")
+filt_resid <- LayerData(filtered, assay = "SCT", layer = "scale.data")
+stopifnot(length(filt_hvg) == cfg$hvg, all(is.finite(filt_resid)), identical(colnames(filt_resid), retained))
+common_genes <- intersect(global$gene, rownames(filt_resid))
+stopifnot(length(common_genes) >= 50L)
+X_refit <- t(as.matrix(filt_resid[common_genes, retained, drop = FALSE]))
+filt_lab <- cluster_fit(filtered)
+stopifnot(identical(names(filt_lab), retained))
+filter_result <- compare_partition(filt_lab, "QC-filtered SCT", cfg$primary_pcs, cfg$primary_resolution)
+filt_pool <- rownames(LayerData(filtered, assay = "SCT", layer = "data"))
+refit_coverage <- data.frame(id = active, requested = lengths(panels),
+                             available = vapply(panels, function(g) sum(g %in% filt_pool), integer(1)))
+refit_coverage$eligible <- refit_coverage$requested == refit_coverage$available
+refit_coverage$label <- unname(programme_labels[refit_coverage$id])
+P_refit <- score_programmes(filtered, retained)
+stopifnot(all(is.finite(P_refit[, refit_coverage$eligible, drop = FALSE])))
+rm(fit, filtered, filt_resid); invisible(gc())
+
+# Selective filter, primary estimator configuration.
+selective <- subset(raw, cells = selective_retained)
+fit <- fit_sct("selective", sct_primary_args); selective <- fit$object; selective_warnings <- fit$warnings
+stopifnot(SCTResults(selective[["SCT"]], slot = "arguments")$method == "nb_offset")
+selective_hvg <- VariableFeatures(selective, assay = "SCT")
+sel_resid <- LayerData(selective, assay = "SCT", layer = "scale.data")
+stopifnot(length(selective_hvg) == cfg$hvg, all(is.finite(sel_resid)), identical(colnames(sel_resid), selective_retained))
+selective_common <- intersect(global$gene, rownames(sel_resid))
+X_selective_refit <- t(as.matrix(sel_resid[selective_common, selective_retained, drop = FALSE]))
+sel_lab <- cluster_fit(selective)
+stopifnot(identical(names(sel_lab), selective_retained))
+selective_result <- compare_partition(sel_lab, "Selective-filtered SCT", cfg$primary_pcs, cfg$primary_resolution)
+rm(fit, selective, sel_resid); invisible(gc())
+
+# glmGamPoi estimator on all spots (native v2 configuration).
+stopifnot(requireNamespace("glmGamPoi", quietly = TRUE))
+fit <- fit_sct("raw", sct_glmgampoi_args); glm_fit <- fit$object; glm_warnings <- fit$warnings
+glm_model <- SCTResults(glm_fit[["SCT"]], slot = "arguments")
+stopifnot(glm_model$method == "glmGamPoi_offset", identical(colnames(glm_fit), spots))
+glm_hvg <- VariableFeatures(glm_fit, assay = "SCT")
+glm_resid <- LayerData(glm_fit, assay = "SCT", layer = "scale.data")
+stopifnot(length(glm_hvg) == cfg$hvg, all(is.finite(glm_resid)))
+# Residuals exist only for each fit's own variable genes; compare the screen genes both fits contain.
+stopifnot(setequal(rownames(glm_resid), glm_hvg), !anyDuplicated(glm_hvg),
+          identical(colnames(glm_resid), spots))
+glm_shared <- intersect(global$gene, rownames(glm_resid))
+stopifnot(length(glm_shared) >= 50L)
+X_glm <- t(as.matrix(glm_resid[glm_shared, spots, drop = FALSE]))
+stopifnot(all(glm_shared %in% colnames(X_screen)))
+residual_cor <- vapply(glm_shared, function(g) cor(X_screen[, g], X_glm[, g]), numeric(1))
+glm_lab <- cluster_fit(glm_fit)
+stopifnot(identical(names(glm_lab), spots))
+glm_result <- compare_partition(glm_lab, "glmGamPoi SCT", cfg$primary_pcs, cfg$primary_resolution)
+P_glm <- score_programmes(glm_fit, spots)
+glm_panel_complete <- vapply(panels, function(g) all(g %in% rownames(LayerData(glm_fit, assay = "SCT", layer = "data"))), logical(1))
+stopifnot(all(is.finite(P_glm[, glm_panel_complete, drop = FALSE])))
+rm(fit, glm_fit, glm_resid); invisible(gc())
+
+# Log-normalised workflow (original comparison).
+lognorm <- NormalizeData(raw, assay = "Spatial", normalization.method = "LogNormalize", scale.factor = 10000, verbose = FALSE)
+rm(raw); invisible(gc())
+lognorm <- FindVariableFeatures(lognorm, assay = "Spatial", selection.method = "vst", nfeatures = cfg$hvg, verbose = FALSE)
+log_hvg <- VariableFeatures(lognorm)
+stopifnot(length(log_hvg) == cfg$hvg)
+lognorm <- ScaleData(lognorm, assay = "Spatial", features = log_hvg, verbose = FALSE)
+lognorm <- RunPCA(lognorm, assay = "Spatial", features = log_hvg, npcs = cfg$pca_n, seed.use = cfg$pca_seed, verbose = FALSE)
+lognorm <- cluster_graph(make_graph(lognorm, cfg$primary_pcs), cfg$primary_resolution)
+log_lab <- get_labels(lognorm)
+stopifnot(identical(names(log_lab), spots))
+log_result <- compare_partition(log_lab, "Log-normalised", cfg$primary_pcs, cfg$primary_resolution)
+rm(lognorm); invisible(gc())
+
+normalisation <- bind_rows(filter_result, log_result, selective_result, glm_result) |>
+  mutate(hvg_overlap = c(length(intersect(primary_hvg, filt_hvg)), length(intersect(primary_hvg, log_hvg)),
+                         length(intersect(primary_hvg, selective_hvg)), length(intersect(primary_hvg, glm_hvg))),
+         reference_hvg = length(primary_hvg),
+         alternative_hvg = c(length(filt_hvg), length(log_hvg), length(selective_hvg), length(glm_hvg)))
+warning_counts <- sort(table(sct_warnings), decreasing = TRUE)
+warning_summary <- if (length(warning_counts)) {
+  data.frame(message = names(warning_counts), events = as.integer(warning_counts))
+} else data.frame(message = character(), events = integer())
+scenario_warnings <- bind_rows(warning_table(sct_warnings, "Union-filtered SCT"),
+                               warning_table(selective_warnings, "Selective-filtered SCT"),
+                               warning_table(glm_warnings, "glmGamPoi SCT"))
+
+workflow_names <- c("QC-filtered SCT" = "Union-filtered SCT", "Selective-filtered SCT" = "Selective-filtered SCT",
+                    "Log-normalised" = "Log-normalised", "glmGamPoi SCT" = "glmGamPoi SCT")
+report_table(data.frame(
+  Workflow = workflow_names[normalisation$scenario],
+  `Spots compared` = fmt_int(normalisation$spots), Clusters = normalisation$clusters,
+  ARI = fmt_num(normalisation$ari, 3),
+  `Shared variable genes` = paste0(fmt_int(normalisation$hvg_overlap), " / ", fmt_int(normalisation$reference_hvg)),
+  `Estimation warnings` = c(fmt_int(length(sct_warnings)), "–", fmt_int(length(selective_warnings)), fmt_int(length(glm_warnings))),
+  check.names = FALSE),
+  "6.2", "Agreement of alternative workflows with the primary partition (13 clusters). ARI is computed on the spots each workflow contains; shared variable genes are out of the primary 3,000.",
+  align = c("l", "r", "r", "r", "r", "r"))
+```
+
+### Estimator comparison
+
+The `glmGamPoi` fit selects its own variable genes, and Pearson residuals are stored only for those genes. Residual-based comparisons therefore use the screened genes from Notebook 05 that are present in both fits; membership is checked explicitly rather than assumed.
+
+```{r}
+#| label: estimator
+estimator <- data.frame(
+  primary_method = sct_primary_model$method, alternative_method = glm_model$method,
+  primary_warnings = NA_integer_, alternative_warnings = length(glm_warnings),
+  shared_variable_genes = length(intersect(primary_hvg, glm_hvg)),
+  screen_genes = nrow(global), screen_genes_shared = length(glm_shared),
+  median_residual_correlation = median(residual_cor), min_residual_correlation = min(residual_cor),
+  ari = glm_result$ari)
+primary_warning_log <- readLines(file.path(paths$results, "02_sct_warning_log.txt"))
+estimator$primary_warnings <- length(primary_warning_log)
+report_table(data.frame(
+  Quantity = c("Estimator", "Estimation warnings", "Shared variable genes (of 3,000)",
+               "Screened genes with residuals in both fits", "Per-gene residual correlation, median (minimum)", "ARI with primary partition"),
+  Primary = c(paste0("`", estimator$primary_method, "`"), fmt_int(estimator$primary_warnings), "–", "–", "–", "–"),
+  `glmGamPoi` = c(paste0("`", estimator$alternative_method, "`"), fmt_int(estimator$alternative_warnings),
+                  fmt_int(estimator$shared_variable_genes),
+                  paste0(fmt_int(estimator$screen_genes_shared), " / ", fmt_int(estimator$screen_genes)),
+                  paste0(fmt_num(estimator$median_residual_correlation, 3), " (", fmt_num(estimator$min_residual_correlation, 3), ")"),
+                  fmt_num(estimator$ari, 3)), check.names = FALSE),
+  "6.3", "SCTransform estimator comparison on all 4,898 spots. Residual correlations are Pearson correlations across spots for each shared gene.",
+  align = c("l", "r", "r"))
+```
+
+### Cluster correspondence and retention
+
+```{r}
+#| label: cluster-robustness
+match_refit <- bind_rows(match_clusters(filt_lab, "QC-filtered SCT", 30L, .5),
+                         match_clusters(log_lab, "Log-normalised", 30L, .5))
+match_new <- bind_rows(match_clusters(sel_lab, "Selective-filtered SCT", 30L, .5),
+                       match_clusters(glm_lab, "glmGamPoi SCT", 30L, .5))
+retention <- data.frame(cluster = labels, flagged = meta$flag_any, flagged_min2 = meta$flag_min2) |> group_by(cluster) |>
+  summarise(total = n(), retained = sum(!flagged), retained_pct = 100 * mean(!flagged),
+            selective_retained = sum(!flagged_min2), selective_retained_pct = 100 * mean(!flagged_min2), .groups = "drop")
+
+all_matches <- bind_rows(match_refit, match_new)
+jaccard_of <- function(scenario) {
+  m <- all_matches[all_matches$scenario == scenario, ]
+  m$jaccard[match(clusters, m$reference_cluster)]
+}
+grid_min <- bind_rows(grid_matches) |>
+  filter(!(pcs == cfg$primary_pcs & resolution == cfg$primary_resolution)) |>
+  group_by(reference_cluster) |> summarise(grid_min_jaccard = min(jaccard), .groups = "drop")
+interp04 <- read.csv(inputs[["interpretation"]], colClasses = c(cluster = "character"))
+cluster_robustness <- data.frame(cluster = clusters,
+  spots = as.integer(table(factor(labels, levels = clusters))),
+  union_retained = retention$retained[match(clusters, retention$cluster)],
+  selective_retained = retention$selective_retained[match(clusters, retention$cluster)],
+  union_retained_pct = retention$retained_pct[match(clusters, retention$cluster)],
+  selective_retained_pct = retention$selective_retained_pct[match(clusters, retention$cluster)],
+  union_jaccard = jaccard_of("QC-filtered SCT"), selective_jaccard = jaccard_of("Selective-filtered SCT"),
+  lognorm_jaccard = jaccard_of("Log-normalised"), glm_jaccard = jaccard_of("glmGamPoi SCT"),
+  grid_min_jaccard = grid_min$grid_min_jaccard[match(clusters, grid_min$reference_cluster)],
+  provisional_description = interp04$provisional[match(clusters, interp04$cluster)])
+workflow_jaccard <- as.matrix(cluster_robustness[c("union_jaccard", "selective_jaccard", "lognorm_jaccard", "glm_jaccard")])
+cluster_robustness$min_workflow_jaccard <- apply(workflow_jaccard, 1, min, na.rm = TRUE)
+cluster_robustness$correspondence <- cut(cluster_robustness$min_workflow_jaccard, c(-Inf, .5, .75, Inf),
+                                         labels = c("Sensitive", "Partly stable", "Stable"), right = FALSE)
+
+report_table(data.frame(
+  Cluster = cluster_robustness$cluster, Spots = fmt_int(cluster_robustness$spots),
+  `Retained: union, n (%)` = fmt_n_pct(cluster_robustness$union_retained, cluster_robustness$union_retained_pct),
+  `Retained: selective, n (%)` = fmt_n_pct(cluster_robustness$selective_retained, cluster_robustness$selective_retained_pct),
+  `Jaccard: union` = fmt_num(cluster_robustness$union_jaccard, 2),
+  `Jaccard: selective` = fmt_num(cluster_robustness$selective_jaccard, 2),
+  `Jaccard: log-normalised` = fmt_num(cluster_robustness$lognorm_jaccard, 2),
+  `Jaccard: glmGamPoi` = fmt_num(cluster_robustness$glm_jaccard, 2),
+  `Lowest Jaccard, parameter grid` = fmt_num(cluster_robustness$grid_min_jaccard, 2),
+  Correspondence = as.character(cluster_robustness$correspondence), check.names = FALSE),
+  "6.4", "Retention and best-match Jaccard correspondence for each primary cluster. Jaccard indices for the filtered workflows are computed among retained spots only. Correspondence summarises the lowest Jaccard across the four workflows: stable ≥ 0.75, partly stable 0.5–0.75, sensitive < 0.5 (descriptive conventions). The parameter grid is shown separately because lower resolutions merge clusters by design.",
+  align = c("l", rep("r", 9)))
+c10 <- cluster_robustness[cluster_robustness$cluster == "10", ]
+c11 <- cluster_robustness[cluster_robustness$cluster == "11", ]
+```
+
+```{r}
+#| label: clustering-figure
+#| fig-width: 13
+#| fig-height: 5.5
+#| fig-cap: "**Figure 6.** (A) ARI between the parameter grid and the primary partition, with cluster numbers in brackets. (B) Best-match Jaccard index for each primary cluster in the four alternative workflows, computed on the spots each workflow contains. (C) Percentage of each cluster's spots retained under the union and selective QC filters; dashed lines mark the section-wide percentages."
+p_grid <- ggplot(grid_summary, aes(factor(resolution), factor(pcs), fill = ari)) +
+  geom_tile(colour = "white") + geom_text(aes(label = sprintf("%.2f\n(%d)", ari, clusters)), size = 3) +
+  scale_fill_gradient(low = "white", high = ink, limits = c(0, 1), name = "ARI", guide = colourbar_guide(35, 3.5)) +
+  labs(title = "Clustering parameters", x = "Resolution", y = "Principal components") +
+  theme_minimal(base_size = 10) + theme(panel.grid = element_blank(), legend.position = "bottom", plot.title = element_text(face = "bold"))
+match_plot <- all_matches |>
+  mutate(workflow = factor(workflow_names[scenario], levels = names(scenario_colours)),
+         reference_cluster = factor(reference_cluster, levels = rev(clusters)))
+p_match <- ggplot(match_plot, aes(workflow, reference_cluster, fill = jaccard)) +
+  geom_tile(colour = "white") + geom_text(aes(label = sprintf("%.2f", jaccard)), size = 2.6) +
+  scale_fill_gradient(low = "white", high = ink, limits = c(0, 1), name = "Jaccard", guide = colourbar_guide(35, 3.5)) +
+  labs(title = "Cluster correspondence", x = NULL, y = "Primary cluster") +
+  theme_minimal(base_size = 10) + theme(panel.grid = element_blank(), axis.text.x = element_text(angle = 20, hjust = 1),
+                                        legend.position = "bottom", plot.title = element_text(face = "bold"))
+retention_long <- bind_rows(
+  transmute(retention, cluster, filter = "Union filter", pct = retained_pct),
+  transmute(retention, cluster, filter = "Selective filter", pct = selective_retained_pct)) |>
+  mutate(cluster = factor(cluster, levels = rev(clusters)), filter = factor(filter, levels = c("Union filter", "Selective filter")))
+filter_colours <- c("Union filter" = "#E69F00", "Selective filter" = accent)
+overall_retention <- data.frame(filter = factor(names(filter_colours), levels = names(filter_colours)),
+                                pct = 100 * c(length(retained), length(selective_retained)) / length(spots))
+p_ret <- ggplot(retention_long, aes(pct, cluster, fill = filter)) +
+  geom_col(position = position_dodge(width = .8), width = .75) +
+  geom_vline(data = overall_retention, aes(xintercept = pct, colour = filter), linetype = "dashed", show.legend = FALSE) +
+  scale_fill_manual(values = filter_colours) + scale_colour_manual(values = filter_colours) +
+  scale_x_continuous(limits = c(0, 100)) +
+  labs(title = "QC retention", x = "Retained spots (%)", y = "Primary cluster", fill = NULL) +
+  research_theme + theme(legend.position = "bottom")
+figure_stability <- (p_grid | p_match | p_ret) + plot_layout(widths = c(1, 1.2, 1)) +
+  plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold"))
+figure_stability
+```
+
+## Programme sensitivity
+
+Programme scores were compared using fixed primary scores, scores refitted after union filtering, scores from the `glmGamPoi` fit, and background-free panel means of the same SCT log-corrected expression. Cluster summaries keep the primary cluster labels, so that score changes are not conflated with reclustering. Scores are standardised within each method and spot set; rank correlations measure agreement, not equivalence of score values.
+
+```{r}
+#| label: programme-sensitivity
+score_sets <- list("Primary all spots" = P, "Primary retained spots" = P[retained, , drop = FALSE],
+                   "Refitted SCT" = P_refit, "Panel mean" = P_mean[retained, , drop = FALSE],
+                   "glmGamPoi SCT" = P_glm)
+programme_stability <- bind_rows(lapply(active, function(id) {
+  x <- P[retained, id]
+  data.frame(id = id, label = programme_labels[[id]],
+             refit_rho = safe_cor(x, P_refit[, id]), panel_mean_rho = safe_cor(x, P_mean[retained, id]),
+             refit_panel_complete = refit_coverage$eligible[match(id, refit_coverage$id)],
+             glm_rho = safe_cor(P[, id], P_glm[, id]), panel_mean_rho_all = safe_cor(P[, id], P_mean[, id]))
+}))
+score_profiles <- bind_rows(lapply(names(score_sets), function(method) {
+  S <- score_sets[[method]]
+  bind_rows(lapply(active, function(id) {
+    v <- S[, id]; names(v) <- rownames(S)
+    valid <- all(is.finite(v)) && sd(v) > 0
+    z <- if (valid) as.numeric(scale(v)) else rep(NA_real_, length(v))
+    data.frame(cluster = labels[names(v)], z = z) |> group_by(cluster) |>
+      summarise(spots = n(), median_z = median(z), mean_z = mean(z), .groups = "drop") |>
+      mutate(method = .env$method, id = .env$id,
+             label = .env$programme_labels[[.env$id]])
+  }))
+}))
+profile_peaks <- bind_rows(lapply(c("median_z", "mean_z"), function(stat) {
+  score_profiles |> filter(is.finite(.data[[stat]])) |> group_by(method, id, label) |>
+    arrange(desc(.data[[stat]]), as.integer(cluster), .by_group = TRUE) |> slice_head(n = 1) |>
+    ungroup() |> transmute(method, id, label, statistic = stat, peak_cluster = cluster, peak_z = .data[[stat]])
+}))
+median_peaks <- filter(profile_peaks, statistic == "median_z")
+primary_peak <- setNames(median_peaks$peak_cluster[median_peaks$method == "Primary all spots"],
+                         median_peaks$id[median_peaks$method == "Primary all spots"])
+peak_agreement <- median_peaks |> filter(method != "Primary all spots") |>
+  group_by(id) |> summarise(methods = n(), same_peak = sum(peak_cluster == primary_peak[id]),
+                            differing = paste(method[peak_cluster != primary_peak[id]], collapse = "; "), .groups = "drop")
+
+report_table(data.frame(
+  Programme = programme_stability$label,
+  `Refitted SCT` = fmt_num(programme_stability$refit_rho, 3),
+  `glmGamPoi SCT` = fmt_num(programme_stability$glm_rho, 3),
+  `Panel mean` = fmt_num(programme_stability$panel_mean_rho, 3),
+  `Primary peak cluster` = unname(primary_peak[programme_stability$id]),
+  `Methods with same peak` = paste0(peak_agreement$same_peak[match(programme_stability$id, peak_agreement$id)], " / ",
+                                    peak_agreement$methods[match(programme_stability$id, peak_agreement$id)]),
+  check.names = FALSE),
+  "6.5", "Spearman correlation of each alternative score with the primary score (refitted SCT and panel mean on union-retained spots; glmGamPoi on all spots), and agreement of the median-based peak cluster across the four alternative score sets.",
+  align = c("l", "r", "r", "r", "r", "r"))
+```
+
+### Score components and QC associations
+
+Notebook 04 split each AddModuleScore score into the panel-gene mean and the matched control background. The basal, adipocyte and lymphoid programmes had the strongest negative correlations with depth. The table places those correlations beside the agreement between full scores and background-free panel means.
+
+```{r}
+#| label: components
+component_table <- read.csv(inputs[["components"]])
+focus <- c("basal", "adipocyte", "lymphoid")
+component_context <- bind_rows(lapply(focus, function(id) {
+  r <- component_table[component_table$id == id & component_table$metric == "counts", ]
+  data.frame(id = id, label = programme_labels[[id]],
+             score_umi_rho = r$rho[r$component == "score"], panel_umi_rho = r$rho[r$component == "panel_mean"],
+             background_umi_rho = r$rho[r$component == "background"],
+             score_vs_panel_mean_rho = programme_stability$panel_mean_rho_all[programme_stability$id == id],
+             refit_rho = programme_stability$refit_rho[programme_stability$id == id])
+}))
+report_table(data.frame(
+  Programme = component_context$label,
+  `Score vs UMI` = fmt_num(component_context$score_umi_rho, 2),
+  `Panel mean vs UMI` = fmt_num(component_context$panel_umi_rho, 2),
+  `Background vs UMI` = fmt_num(component_context$background_umi_rho, 2),
+  `Score vs panel mean` = fmt_num(component_context$score_vs_panel_mean_rho, 2),
+  `Score vs refitted score` = fmt_num(component_context$refit_rho, 2), check.names = FALSE),
+  "6.6", "Spearman correlations for the programmes most associated with depth. Component correlations are from Notebook 04 (all spots); score agreement with panel means uses all spots and with refitted scores uses union-retained spots.",
+  align = c("l", rep("r", 5)))
+```
+
+```{r}
+#| label: programme-figure
+#| fig-width: 13
+#| fig-height: 9
+#| fig-cap: "**Figure S13.** (A) Spearman correlation of alternative programme scores with the primary scores. (B) Median standardised programme scores within primary clusters for each scoring method and spot set. Grey tiles denote unavailable scores."
+score_agreement <- bind_rows(transmute(programme_stability, label, method = "Refitted SCT", rho = refit_rho),
+                             transmute(programme_stability, label, method = "glmGamPoi SCT", rho = glm_rho),
+                             transmute(programme_stability, label, method = "Panel mean", rho = panel_mean_rho))
+score_agreement$label <- factor(score_agreement$label, levels = rev(unname(programme_labels)))
+score_agreement$method <- factor(score_agreement$method, levels = c("Refitted SCT", "glmGamPoi SCT", "Panel mean"))
+p_agree <- ggplot(score_agreement, aes(rho, label, colour = method, shape = method)) +
+  geom_vline(xintercept = 0, colour = "grey65", linetype = "dashed") +
+  geom_point(size = 2.4, position = position_dodge(width = .5), na.rm = TRUE) +
+  scale_colour_manual(values = score_colours[c("Refitted SCT", "glmGamPoi SCT", "Panel mean")]) +
+  scale_x_continuous(limits = c(-1, 1)) +
+  labs(title = "Score agreement", x = "Spearman ρ with primary score", y = NULL, colour = NULL, shape = NULL) +
+  research_theme + theme(legend.position = "bottom") + guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
+profiles_plot <- score_profiles |>
+  mutate(label = factor(label, levels = rev(unname(programme_labels))), cluster = factor(cluster, levels = clusters),
+         method = factor(method, levels = names(score_sets)))
+p_profiles <- ggplot(profiles_plot, aes(cluster, label, fill = median_z)) +
+  geom_tile(colour = "white", linewidth = .2) + facet_wrap(~method, ncol = 3) +
+  scale_fill_gradient2(low = ink, mid = "white", high = accent, limits = c(-2.5, 2.5),
+                       oob = scales::squish, na.value = "grey80", name = "Median z-score", guide = colourbar_guide(35, 3.5)) +
+  labs(title = "Programme profiles", x = "Primary cluster", y = NULL) +
+  theme_minimal(base_size = 9) + theme(panel.grid = element_blank(), legend.position = "bottom", plot.title = element_text(face = "bold"))
+figure_programmes <- (p_agree | p_profiles) + plot_layout(widths = c(1, 2.4)) +
+  plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold"))
+figure_programmes
+```
+
+### Hallmark hypoxia
+
+The seven-gene hypoxia panel was compared with an alternative gene-set definition, the MSigDB Hallmark hypoxia set ([Liberzon et al., 2015](https://doi.org/10.1016/j.cels.2015.12.004)). It was taken from the versioned release file and scored with the same AddModuleScore settings on the primary SCT data. The Hallmark set shares genes with the panel and is defined from other datasets; agreement would support robustness to the gene-set definition, not independent validation of hypoxia.
+
+```{r}
+#| label: hallmark
+hypoxia_z <- as.numeric(scale(P[, "hypoxia"])); hallmark_z <- as.numeric(scale(hallmark_score))
+hallmark_profiles <- data.frame(cluster = labels, panel = hypoxia_z, hallmark = hallmark_z) |>
+  group_by(cluster) |> summarise(spots = n(), panel_median_z = median(panel), hallmark_median_z = median(hallmark),
+                                 panel_pct_z_above_1 = 100 * mean(panel > 1), hallmark_pct_z_above_1 = 100 * mean(hallmark > 1),
+                                 .groups = "drop") |>
+  arrange(match(cluster, clusters))
+peak_of <- function(v) hallmark_profiles$cluster[which.max(v)]
+I_hallmark <- moran_i(cbind(hypoxia_panel = P[, "hypoxia"], hallmark_hypoxia = hallmark_score), L)
+hallmark_comparison <- data.frame(
+  genes_in_set = length(hallmark_genes), genes_scored = length(hallmark_used),
+  shared_with_panel = sum(hallmark_table$in_hypoxia_panel), panel_genes = length(panels[["hypoxia"]]),
+  spot_rho = safe_cor(P[, "hypoxia"], hallmark_score),
+  panel_peak = peak_of(hallmark_profiles$panel_median_z), hallmark_peak = peak_of(hallmark_profiles$hallmark_median_z),
+  panel_peak_median_z = max(hallmark_profiles$panel_median_z), hallmark_peak_median_z = max(hallmark_profiles$hallmark_median_z),
+  panel_moran_i = unname(I_hallmark["hypoxia_panel"]), hallmark_moran_i = unname(I_hallmark["hallmark_hypoxia"]),
+  msigdb_version = hallmark_version, source_url = hallmark_line[2], file_md5 = unname(tools::md5sum(inputs[["hallmark"]])),
+  release_url = paste0("https://data.broadinstitute.org/gsea-msigdb/msigdb/release/", hallmark_version,
+                       "/h.all.v", hallmark_version, ".symbols.gmt"))
+report_table(data.frame(
+  Quantity = c("Genes in Hallmark set (scored in SCT assay)", "Genes shared with the 7-gene panel",
+               "Spot-level Spearman ρ between scores", "Peak cluster by median z (median z)", "Neighbour-based Moran's I"),
+  `Hypoxia panel` = c(fmt_int(hallmark_comparison$panel_genes), "–", "–",
+                      paste0(hallmark_comparison$panel_peak, " (", fmt_num(hallmark_comparison$panel_peak_median_z, 2), ")"),
+                      fmt_num(hallmark_comparison$panel_moran_i, 3)),
+  `Hallmark hypoxia` = c(paste0(fmt_int(hallmark_comparison$genes_in_set), " (", fmt_int(hallmark_comparison$genes_scored), ")"),
+                         fmt_int(hallmark_comparison$shared_with_panel), fmt_num(hallmark_comparison$spot_rho, 3),
+                         paste0(hallmark_comparison$hallmark_peak, " (", fmt_num(hallmark_comparison$hallmark_peak_median_z, 2), ")"),
+                         fmt_num(hallmark_comparison$hallmark_moran_i, 3)), check.names = FALSE),
+  "6.7", paste0("Hypoxia panel compared with MSigDB Hallmark hypoxia (release ", hallmark_version, "), both scored with AddModuleScore on primary SCT data."),
+  align = c("l", "r", "r"))
+```
+
+## Spatial sensitivity
+
+Neighbour graphs for filtered spot sets keep the full-tissue radius, so the physical neighbourhood is unchanged; row weights are recomputed among retained spots, and spots left without neighbours are reported. Two descriptive adjustments regress each feature on natural splines of mitochondrial transcript fraction and either log UMI counts or log detected genes before computing Moran's *I*. Remaining spatial structure is structure not explained by the fitted QC adjustment. It does not show that technical confounding has been removed, and the adjustment may also remove biological signal because QC metrics vary with tissue composition. No significance tests are performed on these statistics.
+
+```{r}
+#| label: spatial-sensitivity
+radius <- full_graph$radius
+stopifnot(abs(radius - old_graph$local_radius) < 1e-7, full_graph$summary$undirected_edges == old_graph$undirected_edges)
+union_graph <- spatial_weights(xy[retained, , drop = FALSE], radius = radius)
+selective_graph <- spatial_weights(xy[selective_retained, , drop = FALSE], radius = radius)
+L_sub <- union_graph$neighbour; L_sel <- selective_graph$neighbour
+graph_summary <- bind_rows(lapply(list("All spots" = full_graph, "Retained spots" = union_graph,
+                                       "Selective retained spots" = selective_graph), function(g) {
+  d <- Matrix::rowSums(g$adjacency)
+  data.frame(spots = nrow(g$adjacency), edges = sum(d) / 2, isolates = sum(d == 0), median_degree = median(d), radius = radius)
+}), .id = "spot_set")
+
+Y <- cbind(C, P)
+stopifnot(identical(rownames(Y), spots), all(is.finite(Y)))
+qc_residuals <- function(y, depth_metric) {
+  m <- meta[rownames(y), , drop = FALSE]
+  depth <- log1p(m[[depth_metric]])
+  design <- cbind(intercept = 1, splines::ns(depth, df = cfg$spline_df), splines::ns(m$percent.mt, df = cfg$spline_df))
+  fit <- qr(design)
+  stopifnot(fit$rank == ncol(design))
+  ans <- qr.resid(fit, y); dimnames(ans) <- dimnames(y)
+  ans
+}
+Y_sub <- Y[retained, , drop = FALSE]; Y_sel <- Y[selective_retained, , drop = FALSE]
+I_all <- moran_i(Y, L)
+stopifnot(max(abs(I_all - selected$local_i[match(names(I_all), selected$feature)])) < 1e-8)
+I_sub <- moran_i(Y_sub, L_sub)
+I_qc <- moran_i(qc_residuals(Y, "nCount_Spatial"), L)
+I_qc_genes <- moran_i(qc_residuals(Y, "nFeature_Spatial"), L)
+I_sub_qc <- moran_i(qc_residuals(Y_sub, "nCount_Spatial"), L_sub)
+valid_refit <- active[refit_coverage$eligible]
+I_refit <- setNames(rep(NA_real_, length(active)), active)
+if (length(valid_refit)) I_refit[valid_refit] <- moran_i(P_refit[, valid_refit, drop = FALSE], L_sub)
+I_mean <- moran_i(P_mean[retained, , drop = FALSE], L_sub)
+I_sel <- moran_i(Y_sel, L_sel)
+I_sel_qc <- moran_i(qc_residuals(Y_sel, "nCount_Spatial"), L_sel)
+I_glm <- setNames(rep(NA_real_, length(active)), active)
+if (any(glm_panel_complete)) I_glm[glm_panel_complete] <- moran_i(P_glm[, glm_panel_complete, drop = FALSE], L)
+spatial_sensitivity <- data.frame(feature = names(I_all),
+  label = selected$label[match(names(I_all), selected$feature)],
+  family = selected$family[match(names(I_all), selected$feature)],
+  primary_i = unname(I_all), retained_i = unname(I_sub), qc_umi_i = unname(I_qc),
+  qc_genes_i = unname(I_qc_genes), retained_qc_i = unname(I_sub_qc),
+  refit_i = unname(I_refit[names(I_all)]), panel_mean_i = unname(I_mean[names(I_all)]),
+  selective_i = unname(I_sel), selective_qc_i = unname(I_sel_qc),
+  glm_score_i = unname(I_glm[names(I_all)]))
+
+report_table(data.frame(
+  `Spot set` = graph_summary$spot_set, Spots = fmt_int(graph_summary$spots), `Neighbour pairs` = fmt_int(graph_summary$edges),
+  `Spots without neighbours` = graph_summary$isolates, `Median neighbours` = graph_summary$median_degree, check.names = FALSE),
+  "6.8", "Neighbour graphs at the full-tissue radius.", align = c("l", "r", "r", "r", "r"))
+
+report_table(data.frame(
+  Feature = ifelse(spatial_sensitivity$family == "Candidate gene", paste0("*", spatial_sensitivity$label, "*"), spatial_sensitivity$label),
+  Primary = fmt_num(spatial_sensitivity$primary_i, 3),
+  `Union filter` = fmt_num(spatial_sensitivity$retained_i, 3),
+  `Selective filter` = fmt_num(spatial_sensitivity$selective_i, 3),
+  `QC-adjusted (UMIs)` = fmt_num(spatial_sensitivity$qc_umi_i, 3),
+  `QC-adjusted (genes)` = fmt_num(spatial_sensitivity$qc_genes_i, 3),
+  `Union filter + QC adjustment` = fmt_num(spatial_sensitivity$retained_qc_i, 3),
+  `Selective filter + QC adjustment` = fmt_num(spatial_sensitivity$selective_qc_i, 3), check.names = FALSE),
+  "6.9", "Neighbour-based Moran's I for candidate genes and programme scores under filtering and QC adjustment. Values are descriptive.",
+  align = c("l", rep("r", 7)))
+```
+
+### Spatial gene ranking
+
+The original 1,000-gene residual screen was recalculated on retained spots with inverse-distance-squared weights, using the fixed primary residuals and residuals refitted after filtering, for both filters. The `glmGamPoi` residuals were compared with the primary neighbour-based screen on all spots. Each comparison uses only genes present in both analyses, and the number compared is reported.
+
+```{r}
+#| label: ranking-sensitivity
+idw_union <- spatial_weights(xy[retained, , drop = FALSE], radius = radius, idw = TRUE)$idw
+I_fixed_gene <- moran_i(X_fixed, idw_union)
+I_refit_gene <- moran_i(X_refit, idw_union)
+rm(idw_union); invisible(gc())
+idw_selective <- spatial_weights(xy[selective_retained, , drop = FALSE], radius = radius, idw = TRUE)$idw
+I_fixed_sel_gene <- moran_i(X_fixed_selective, idw_selective)
+I_refit_sel_gene <- moran_i(X_selective_refit, idw_selective)
+rm(idw_selective); invisible(gc())
+I_glm_gene <- moran_i(X_glm, L)
+rank_results <- data.frame(gene = global$gene, primary_i = global$moran_i,
+                           retained_i = unname(I_fixed_gene[global$gene]),
+                           refit_i = unname(I_refit_gene[global$gene]),
+                           selective_i = unname(I_fixed_sel_gene[global$gene]),
+                           selective_refit_i = unname(I_refit_sel_gene[global$gene]),
+                           primary_neighbour_i = neighbour_screen$moran_i[match(global$gene, neighbour_screen$gene)],
+                           glm_neighbour_i = unname(I_glm_gene[global$gene]))
+rank_compare <- function(alternative, method, reference = rank_results$primary_i) {
+  ok <- is.finite(reference) & is.finite(alternative)
+  x <- reference[ok]; y <- alternative[ok]; g <- rank_results$gene[ok]
+  k <- min(50L, length(g))
+  stopifnot(k > 0L)
+  top_x <- g[head(order(-x, g), k)]; top_y <- g[head(order(-y, g), k)]
+  data.frame(method = method, original_genes = nrow(rank_results), compared_genes = length(g),
+             rank_rho = safe_cor(x, y), top_k = k, top_overlap = length(intersect(top_x, top_y)),
+             median_abs_i_change = median(abs(x - y)))
+}
+rank_summary <- bind_rows(rank_compare(rank_results$retained_i, "Fixed SCT; filtered"),
+                          rank_compare(rank_results$refit_i, "Refitted SCT; filtered"),
+                          rank_compare(rank_results$selective_i, "Fixed SCT; selective filter"),
+                          rank_compare(rank_results$selective_refit_i, "Refitted SCT; selective filter"),
+                          rank_compare(rank_results$glm_neighbour_i, "glmGamPoi SCT; all spots; neighbour weights",
+                                       reference = rank_results$primary_neighbour_i))
+rank_labels <- c("Fixed SCT; filtered" = "Union filter, fixed residuals", "Refitted SCT; filtered" = "Union filter, refitted residuals",
+                 "Fixed SCT; selective filter" = "Selective filter, fixed residuals",
+                 "Refitted SCT; selective filter" = "Selective filter, refitted residuals",
+                 "glmGamPoi SCT; all spots; neighbour weights" = "glmGamPoi residuals, all spots (neighbour weights)")
+report_table(data.frame(
+  Comparison = rank_labels[rank_summary$method], `Genes compared` = paste0(fmt_int(rank_summary$compared_genes), " / ", fmt_int(rank_summary$original_genes)),
+  `Spearman ρ` = fmt_num(rank_summary$rank_rho, 3), `Top-50 overlap` = rank_summary$top_overlap,
+  `Median change in I` = fmt_num(rank_summary$median_abs_i_change, 4), check.names = FALSE),
+  "6.10", "Agreement of spatial gene rankings with the primary screen. The first four use inverse-distance-squared weights, as in the original analysis.",
+  align = c("l", "r", "r", "r", "r"))
+```
+
+```{r}
+#| label: spatial-figure
+#| fig-width: 12
+#| fig-height: 8.5
+#| fig-cap: "**Figure S14.** (A) Neighbour-based Moran's I for candidate genes and programmes before and after filtering or QC adjustment. (B) Moran's I of programme scores from fixed, refitted and glmGamPoi scoring and of background-free panel means. All comparisons are descriptive; in B, glmGamPoi uses all spots and the other methods use union-retained spots. Missing values are omitted."
+method_colours <- c("Primary" = ink, "Union filter" = "#E69F00", "Selective filter" = accent,
+                    "QC-adjusted (UMIs)" = "#7461A5", "QC-adjusted (genes)" = "#48834F", "Union filter + QC adjustment" = "#555555")
+long_i <- bind_rows(transmute(spatial_sensitivity, label, family, method = "Primary", i = primary_i),
+                    transmute(spatial_sensitivity, label, family, method = "Union filter", i = retained_i),
+                    transmute(spatial_sensitivity, label, family, method = "Selective filter", i = selective_i),
+                    transmute(spatial_sensitivity, label, family, method = "QC-adjusted (UMIs)", i = qc_umi_i),
+                    transmute(spatial_sensitivity, label, family, method = "QC-adjusted (genes)", i = qc_genes_i),
+                    transmute(spatial_sensitivity, label, family, method = "Union filter + QC adjustment", i = retained_qc_i))
+long_i$label <- factor(long_i$label, levels = rev(spatial_sensitivity$label))
+long_i$method <- factor(long_i$method, levels = names(method_colours))
+p_i <- ggplot(long_i, aes(i, label, colour = method, shape = method)) +
+  geom_vline(xintercept = 0, colour = "grey65", linetype = "dashed") + geom_point(size = 2, na.rm = TRUE) +
+  facet_grid(family ~ ., scales = "free_y", space = "free_y") +
+  scale_colour_manual(values = method_colours) +
+  labs(title = "Filtering and QC adjustment", x = "Moran's I", y = NULL, colour = NULL, shape = NULL) +
+  research_theme + theme(legend.position = "bottom", strip.background = element_blank(), strip.text.y = element_text(angle = 0)) +
+  guides(colour = guide_legend(nrow = 3), shape = guide_legend(nrow = 3))
+prog_rows <- filter(spatial_sensitivity, family == "Programme")
+refit_i_long <- bind_rows(transmute(prog_rows, label, method = "Fixed scores", i = retained_i),
+                          transmute(prog_rows, label, method = "Refitted SCT", i = refit_i),
+                          transmute(prog_rows, label, method = "glmGamPoi SCT", i = glm_score_i),
+                          transmute(prog_rows, label, method = "Panel mean", i = panel_mean_i))
+refit_i_long$label <- factor(refit_i_long$label, levels = rev(unname(programme_labels)))
+refit_i_long$method <- factor(refit_i_long$method, levels = names(score_colours))
+p_refit_i <- ggplot(refit_i_long, aes(i, label, colour = method, shape = method)) +
+  geom_vline(xintercept = 0, colour = "grey65", linetype = "dashed") + geom_point(size = 2.2, na.rm = TRUE) +
+  scale_colour_manual(values = score_colours) +
+  labs(title = "Scoring sensitivity", x = "Moran's I", y = NULL, colour = NULL, shape = NULL) +
+  research_theme + theme(legend.position = "bottom") + guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
+figure_spatial <- (p_i | p_refit_i) + plot_layout(widths = c(1.25, 1)) + plot_annotation(tag_levels = "A") &
+  theme(plot.tag = element_text(face = "bold"))
+figure_spatial
+```
+
+## Summary of robustness
+
+```{r}
+#| label: summary
+summary_table <- data.frame(primary_spots = length(spots), retained_spots = length(retained),
+  grid_min_ari = min(grid_summary$ari), grid_max_ari = max(grid_summary$ari),
+  filtered_ari = filter_result$ari, lognormalised_ari = log_result$ari,
+  refit_panels = sum(refit_coverage$eligible), filtered_sct_warning_events = length(sct_warnings),
+  fixed_gene_rank_rho = rank_summary$rank_rho[1], refit_gene_rank_rho = rank_summary$rank_rho[2],
+  filtered_isolates = graph_summary$isolates[graph_summary$spot_set == "Retained spots"],
+  selective_spots = length(selective_retained), selective_ari = selective_result$ari,
+  selective_sct_warning_events = length(selective_warnings), selective_isolates = graph_summary$isolates[graph_summary$spot_set == "Selective retained spots"],
+  glm_ari = glm_result$ari, glm_warning_events = length(glm_warnings), glm_screen_genes_shared = length(glm_shared),
+  glm_gene_rank_rho = rank_summary$rank_rho[5], hallmark_spot_rho = hallmark_comparison$spot_rho)
+
+name_list <- function(x) if (length(x)) paste(x, collapse = ", ") else "none"
+stable <- as.character(cluster_robustness$cluster[cluster_robustness$correspondence == "Stable"])
+partly <- as.character(cluster_robustness$cluster[cluster_robustness$correspondence == "Partly stable"])
+sensitive <- as.character(cluster_robustness$cluster[cluster_robustness$correspondence == "Sensitive"])
+unresolved <- cluster_robustness$cluster[grepl("^Unresolved", cluster_robustness$provisional_description)]
+score_stable <- programme_stability$label[which(programme_stability$refit_rho >= .9 & programme_stability$glm_rho >= .9)]
+scoring_sensitive <- programme_stability$label[which(programme_stability$panel_mean_rho < .8)]
+score_assessment <- paste0(if (length(score_stable) == nrow(programme_stability))
+  "Robust to refitting and estimator by the stated correlation rule" else
+  "Not all programmes meet the refit and estimator agreement rule",
+  if (length(scoring_sensitive)) "; some sensitive to scoring method" else "; no observed panel-mean correlation below 0.8")
+peak_shift <- programme_stability$label[peak_agreement$same_peak[match(programme_stability$id, peak_agreement$id)] <
+                                          peak_agreement$methods[match(programme_stability$id, peak_agreement$id)]]
+interpretation_summary <- data.frame(
+  interpretation = c("Primary partition", "Cluster correspondence", "Cluster identities",
+                     "Programme scores", "Programme peaks", "Hypoxia programme", "Spatial gene ranking"),
+  evidence = c(
+    sprintf("ARI %.3f (union filter), %.3f (selective), %.3f (glmGamPoi), %.3f (log-normalised); parameter grid %.3f–%.3f",
+            filter_result$ari, selective_result$ari, glm_result$ari, log_result$ari, min(grid_summary$ari), max(grid_summary$ari)),
+    paste0("Stable: ", name_list(stable), "; partly stable: ", name_list(partly), "; sensitive: ", name_list(sensitive)),
+    paste0("Unresolved in Notebook 04: ", name_list(unresolved)),
+    paste0("ρ ≥ 0.9 with refitted and glmGamPoi scores: ", length(score_stable), " of ", nrow(programme_stability),
+           "; panel-mean ρ < 0.8: ", name_list(scoring_sensitive)),
+    paste0("Median peak differs under at least one method: ", name_list(peak_shift)),
+    sprintf("Hallmark vs panel ρ = %.3f; peak cluster %s vs %s", hallmark_comparison$spot_rho,
+            hallmark_comparison$hallmark_peak, hallmark_comparison$panel_peak),
+    sprintf("Spearman ρ %.3f–%.3f across filters, refits and estimator", min(rank_summary$rank_rho), max(rank_summary$rank_rho))),
+  assessment = c(
+    if (min(filter_result$ari, selective_result$ari, glm_result$ari) >= .8) "Robust to QC filtering and estimator; sensitive to the normalisation workflow" else "Sensitive to QC filtering or estimator",
+    "Cluster-specific; see Table 6.4",
+    "Unresolved",
+    score_assessment,
+    if (length(peak_shift)) "Sensitive for the programmes listed" else "Robust",
+    if (isTRUE(hallmark_comparison$hallmark_peak == hallmark_comparison$panel_peak)) "Same median peak; assess spot-level agreement separately" else "Median peak differs between gene-set definitions",
+    if (min(rank_summary$rank_rho) >= .9) "Robust" else "Partly sensitive"))
+report_table(data.frame(Interpretation = interpretation_summary$interpretation, Evidence = interpretation_summary$evidence,
+                        Assessment = interpretation_summary$assessment),
+             "6.11", "Summary of robustness within this section. Thresholds (ARI ≥ 0.8, ρ ≥ 0.9, panel-mean ρ < 0.8) are descriptive conventions.",
+             align = c("l", "l", "l"))
+```
+
+## Results
+
+The parameter grid gave ARI `r fmt_num(min(grid_summary$ari), 3)`–`r fmt_num(max(grid_summary$ari), 3)` against the primary partition (Table 6.1). Refitting SCT after the union filter (`r fmt_int(length(retained))` spots) gave ARI = `r fmt_num(filter_result$ari, 3)`, and after the selective filter (`r fmt_int(length(selective_retained))` spots) ARI = `r fmt_num(selective_result$ari, 3)`. The `glmGamPoi` estimator gave ARI = `r fmt_num(glm_result$ari, 3)` with `r fmt_int(estimator$shared_variable_genes)` of 3,000 variable genes shared and `r fmt_int(length(glm_warnings))` estimation warnings, compared with `r fmt_int(estimator$primary_warnings)` for the primary fit (Tables 6.2 and 6.3). The log-normalised workflow gave ARI = `r fmt_num(log_result$ari, 3)`, reflecting a different normalisation and feature-selection pipeline rather than a change of SCT estimator.
+
+Cluster correspondence was `r tolower(paste0("stable for ", length(stable), ", partly stable for ", length(partly), " and sensitive for ", length(sensitive), " of ", length(clusters), " clusters"))` (Table 6.4). Cluster 10 retained `r fmt_num(c10$union_retained_pct, 1)`% of spots under the union filter and `r fmt_num(c10$selective_retained_pct, 1)`% under the selective filter, with best-match Jaccard `r fmt_num(c10$union_jaccard, 2)` and `r fmt_num(c10$selective_jaccard, 2)` among retained spots, `r fmt_num(c10$lognorm_jaccard, 2)` after log normalisation and `r fmt_num(c10$glm_jaccard, 2)` with `glmGamPoi`. Cluster 11 retained `r fmt_num(c11$union_retained_pct, 1)`% and `r fmt_num(c11$selective_retained_pct, 1)`% of spots, with Jaccard `r fmt_num(c11$union_jaccard, 2)`, `r fmt_num(c11$selective_jaccard, 2)`, `r fmt_num(c11$lognorm_jaccard, 2)` and `r fmt_num(c11$glm_jaccard, 2)`. Under the union filter, `r c10$union_retained` of `r c10$spots` spots in cluster 10 and `r c11$union_retained` of `r c11$spots` in cluster 11 remain. Under the selective filter the corresponding counts are `r c10$selective_retained` and `r c11$selective_retained`. Low Jaccard values indicate poor correspondence among the retained spots, not a penalty for removed spots. Estimates based on very few retained spots warrant caution. Recovery under another normalisation does not establish a biological identity; both clusters remain QC-associated and their identities unresolved.
+
+Of the 12 programmes, `r length(score_stable)` had Spearman correlations of at least 0.9 with both refitted and `glmGamPoi` scores (Table 6.5). `r if (length(scoring_sensitive)) paste0("Agreement with background-free panel means was lower for ", name_list(scoring_sensitive), ". For the basal, adipocyte and lymphoid programmes, the control background was more strongly correlated with depth than the panel genes (Table 6.6), which suggests that background subtraction may contribute to the depth association. The correlations do not establish its causal contribution.") else "Background-free panel means also agreed closely."` The Hallmark hypoxia score correlated with the seven-gene panel at ρ = `r fmt_num(hallmark_comparison$spot_rho, 3)` and `r if (isTRUE(hallmark_comparison$hallmark_peak == hallmark_comparison$panel_peak)) paste0("peaked in the same cluster (", hallmark_comparison$panel_peak, ")") else paste0("peaked in cluster ", hallmark_comparison$hallmark_peak, " rather than ", hallmark_comparison$panel_peak)` (Table 6.7).
+
+Spatial gene ranking agreement across filters, refits and estimators ranged from Spearman ρ `r fmt_num(min(rank_summary$rank_rho), 3)`–`r fmt_num(max(rank_summary$rank_rho), 3)` (Table 6.10). The union and selective filtered graphs left `r graph_summary$isolates[2]` and `r graph_summary$isolates[3]` spots without neighbours (Table 6.8). After union filtering and QC adjustment, neighbour Moran’s I ranged from `r fmt_num(min(spatial_sensitivity$retained_qc_i), 3)` to `r fmt_num(max(spatial_sensitivity$retained_qc_i), 3)`; the corresponding selective-filter range was `r fmt_num(min(spatial_sensitivity$selective_qc_i), 3)` to `r fmt_num(max(spatial_sensitivity$selective_qc_i), 3)` (Table 6.9). These descriptive values quantify spatial structure not explained by the fitted QC adjustment, which may still include technical or compositional effects.
+
+### Limitations
+
+All analyses use one tissue section, so they assess robustness to analytical choices, not generalisation to other samples or patients. Alternative workflows are compared with the primary analysis rather than with ground truth. QC adjustment and filtering cannot separate technical effects from tissue composition, and the classification thresholds are descriptive conventions. Marker retesting under alternative workflows was not performed.
+
+## Export
+
+```{r}
+#| label: export
+parameters <- data.frame(parameter = c(names(cfg), "glmGamPoi_available", "qc_filter", "normalisation_alternative", "spatial_adjustment",
+                                       "selective_filter", "filtered_sct_configuration", "estimator_alternative", "hallmark_hypoxia"),
+  value = c(vapply(cfg, function(x) paste(x, collapse = ","), character(1)), as.character(requireNamespace("glmGamPoi", quietly = TRUE)),
+            "Exclude any Notebook 01 flag; refit SCT", "LogNormalize; VST; ScaleData", "Natural splines; descriptive residuals",
+            "Exclude spots meeting two or more Notebook 01 criteria; refit SCT", "Primary nb_offset arguments",
+            "Native SCTransform v2 with glmGamPoi_offset", paste0("MSigDB ", hallmark_version)))
+input_hashes <- data.frame(input = names(inputs), md5 = unname(tools::md5sum(inputs)))
+write_tables(list(summary = summary_table, parameters = parameters, input_hashes = input_hashes,
+  clustering_grid = grid_summary, normalisation_comparison = normalisation,
+  cluster_matches = bind_rows(bind_rows(grid_matches), match_refit, match_new),
+  spot_assignments = bind_rows(bind_rows(grid_assignments), assignment(filt_lab, "QC-filtered SCT", 30L, .5),
+                               assignment(log_lab, "Log-normalised", 30L, .5),
+                               assignment(sel_lab, "Selective-filtered SCT", 30L, .5), assignment(glm_lab, "glmGamPoi SCT", 30L, .5)),
+  cluster_retention = retention, sct_warnings = warning_summary, scenario_warnings = scenario_warnings,
+  estimator_comparison = estimator, residual_correlations = data.frame(gene = glm_shared, pearson_r = unname(residual_cor)),
+  estimator_variable_genes = data.frame(gene = glm_hvg, rank = seq_along(glm_hvg)),
+  cluster_robustness = cluster_robustness,
+  programme_coverage = refit_coverage, programme_stability = programme_stability,
+  programme_profiles = score_profiles, programme_peaks = profile_peaks, programme_peak_agreement = peak_agreement,
+  component_context = component_context,
+  hallmark_hypoxia_genes = hallmark_table, hallmark_hypoxia_comparison = hallmark_comparison,
+  hallmark_hypoxia_profiles = hallmark_profiles,
+  graph_summary = graph_summary, spatial_sensitivity = spatial_sensitivity,
+  gene_rank_summary = rank_summary, gene_rank_comparison = rank_results,
+  interpretation_summary = interpretation_summary), prefix = "06_")
+writeLines(sct_warnings, file.path(paths$results, "06_sct_warning_log.txt"))
+write_session("06_")
+save_figure(figure_stability, "figure_06_clustering_robustness.png", 13, 5.5, dir = paths$main)
+save_figure(figure_programmes, "figure_S13_programme_robustness.png", 13, 9)
+save_figure(figure_spatial, "figure_S14_spatial_robustness.png", 12, 8.5)
+```
+
+## Appendix: technical provenance {#appendix .unnumbered}
+
+```{r}
+#| label: appendix
+report_table(data.frame(
+  Setting = c("Parameter grid", "Neighbours (k)", "Variable genes", "PCs computed", "Seeds (SCT, PCA, graph, scoring)",
+              "Filtered refits", "Estimator alternative", "QC adjustment", "Neighbour radius", "Hallmark gene set"),
+  Value = c("20, 30, 40 PCs × resolution 0.3, 0.5, 0.8", cfg$k, fmt_int(cfg$hvg), cfg$pca_n,
+            paste(cfg$sct_seed, cfg$pca_seed, cfg$graph_seed, cfg$score_seed, sep = ", "),
+            "Primary `nb_offset` arguments", "Native SCTransform v2 (`glmGamPoi_offset`)",
+            paste0("Natural splines (df = ", cfg$spline_df, ") of log depth and mitochondrial fraction"),
+            paste0(fmt_num(radius, 1), " pixels (full tissue)"),
+            paste0("MSigDB ", hallmark_version, " HALLMARK_HYPOXIA"))),
+  "6.A1", "Analysis settings.", align = c("l", "l"))
+report_table(data.frame(Input = names(inputs), File = paste0("`", basename(inputs), "`"),
+                        MD5 = paste0("`", unname(tools::md5sum(inputs)), "`")),
+             "6.A2", "Input files and checksums.", align = c("l", "l", "l"))
+report_table(data.frame(Workflow = scenario_warnings$scenario,
+                        Warning = ifelse(scenario_warnings$message == "None", "None",
+                                         paste0(toupper(substring(scenario_warnings$message, 1, 1)), substring(scenario_warnings$message, 2))),
+                        Events = fmt_int(scenario_warnings$events)),
+             "6.A3", "SCTransform estimation warnings in the alternative fits.", align = c("l", "l", "r"))
+```

@@ -1,0 +1,7 @@
+"stage","package","version"
+"post","Seurat","5.5.1"
+"post","SeuratObject","5.4.0"
+"post","sctransform","0.4.3"
+"post","MASS","7.3.66"
+"post","Matrix","1.7.6"
+"post","glmGamPoi","1.26.0"

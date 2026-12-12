@@ -1,0 +1,265 @@
+"id","label","cluster","flagged","spots","median_score","median_z"
+"epithelial","Epithelial / luminal","0",FALSE,1121,0.504570293472263,-1.13327263831336
+"epithelial","Epithelial / luminal","0",TRUE,80,0.675035754577253,-0.596587104416268
+"epithelial","Epithelial / luminal","1",FALSE,885,1.10135233423674,0.745608198260425
+"epithelial","Epithelial / luminal","2",FALSE,480,1.06424549148405,0.628782739396951
+"epithelial","Epithelial / luminal","2",TRUE,2,1.04918652544527,0.581371790715207
+"epithelial","Epithelial / luminal","3",FALSE,419,0.951222447562534,0.272946241630802
+"epithelial","Epithelial / luminal","3",TRUE,2,0.82263802638051,-0.131882972953732
+"epithelial","Epithelial / luminal","4",FALSE,247,0.856804353034319,-0.0243152982902479
+"epithelial","Epithelial / luminal","4",TRUE,123,0.835620264672309,-0.0910102973768174
+"epithelial","Epithelial / luminal","5",FALSE,304,1.12507827620608,0.82030585108986
+"epithelial","Epithelial / luminal","6",FALSE,257,0.872902434107601,0.0263671518643422
+"epithelial","Epithelial / luminal","6",TRUE,8,0.781159381866376,-0.262472409265908
+"epithelial","Epithelial / luminal","7",FALSE,125,0.613389177110804,-0.790672323357676
+"epithelial","Epithelial / luminal","7",TRUE,139,0.676663132791585,-0.59146354249264
+"epithelial","Epithelial / luminal","8",FALSE,204,1.06591797769021,0.634048317225275
+"epithelial","Epithelial / luminal","9",FALSE,138,1.09707352098528,0.732136981514109
+"epithelial","Epithelial / luminal","9",TRUE,18,1.04277808571729,0.561195756962898
+"epithelial","Epithelial / luminal","10",FALSE,68,1.02719481922792,0.512134125113849
+"epithelial","Epithelial / luminal","10",TRUE,88,0.989231187363319,0.392611191237084
+"epithelial","Epithelial / luminal","11",FALSE,17,1.00076532848814,0.428924745006236
+"epithelial","Epithelial / luminal","11",TRUE,118,0.847231784315815,-0.0544531286762679
+"epithelial","Epithelial / luminal","12",FALSE,55,1.06585379929452,0.633846260947543
+"tcell","T-cell associated","0",FALSE,1121,0.184839248149319,0.853455863140294
+"tcell","T-cell associated","0",TRUE,80,-0.0362498034198991,-0.193281403172052
+"tcell","T-cell associated","1",FALSE,885,-0.129543471175483,-0.634976539397098
+"tcell","T-cell associated","2",FALSE,480,-0.109515889264826,-0.540156754377376
+"tcell","T-cell associated","2",TRUE,2,-0.0145693817298123,-0.090636314365945
+"tcell","T-cell associated","3",FALSE,419,-0.131179434211516,-0.642721940917307
+"tcell","T-cell associated","3",TRUE,2,-0.0740578314504417,-0.372281998744107
+"tcell","T-cell associated","4",FALSE,247,-0.0587072031967249,-0.299605063633903
+"tcell","T-cell associated","4",TRUE,123,-0.0452074967302434,-0.235691243648475
+"tcell","T-cell associated","5",FALSE,304,-0.151788021425727,-0.740292472293931
+"tcell","T-cell associated","6",FALSE,257,0.0136323671422741,0.0428837369892574
+"tcell","T-cell associated","6",TRUE,8,-0.0403454105725068,-0.212671891323238
+"tcell","T-cell associated","7",FALSE,125,0.0518428162377497,0.223789578987695
+"tcell","T-cell associated","7",TRUE,139,-0.0396842164181641,-0.209541494061564
+"tcell","T-cell associated","8",FALSE,204,-0.124640150679847,-0.611761964749345
+"tcell","T-cell associated","9",FALSE,138,-0.0862509467453616,-0.430009815119673
+"tcell","T-cell associated","9",TRUE,18,-0.0910193267401948,-0.452585519366916
+"tcell","T-cell associated","10",FALSE,68,-0.077757565800292,-0.389798242954109
+"tcell","T-cell associated","10",TRUE,88,-0.091814321482835,-0.456349390158968
+"tcell","T-cell associated","11",FALSE,17,-0.0520786025517829,-0.268222219167764
+"tcell","T-cell associated","11",TRUE,118,-0.0206612296396036,-0.119477924489227
+"tcell","T-cell associated","12",FALSE,55,-0.0827502034092006,-0.413435685900039
+"myeloid","Myeloid associated","0",FALSE,1121,0.435568629222854,1.15081347430446
+"myeloid","Myeloid associated","0",TRUE,80,0.00934189088682769,0.322200897542864
+"myeloid","Myeloid associated","1",FALSE,885,-0.396153565148314,-0.466108714383698
+"myeloid","Myeloid associated","2",FALSE,480,-0.471276956941517,-0.612153487388441
+"myeloid","Myeloid associated","2",TRUE,2,-0.16756959948247,-0.0217265774577056
+"myeloid","Myeloid associated","3",FALSE,419,-0.622270553033114,-0.90569488561325
+"myeloid","Myeloid associated","3",TRUE,2,-0.328785953977933,-0.335141684722235
+"myeloid","Myeloid associated","4",FALSE,247,-0.290967161915672,-0.261619486506657
+"myeloid","Myeloid associated","4",TRUE,123,-0.267087365883962,-0.215195605640747
+"myeloid","Myeloid associated","5",FALSE,304,-0.543408425093348,-0.752381765708617
+"myeloid","Myeloid associated","6",FALSE,257,0.0124381770396406,0.328220279755931
+"myeloid","Myeloid associated","6",TRUE,8,0.234871958349826,0.76064605719496
+"myeloid","Myeloid associated","7",FALSE,125,0.0217594157617196,0.346341375739409
+"myeloid","Myeloid associated","7",TRUE,139,-0.0912723419430942,0.12660026711417
+"myeloid","Myeloid associated","8",FALSE,204,-0.457021208223723,-0.584439382156956
+"myeloid","Myeloid associated","9",FALSE,138,-0.33087513710334,-0.339203192969298
+"myeloid","Myeloid associated","9",TRUE,18,-0.434307250668908,-0.540281967323185
+"myeloid","Myeloid associated","10",FALSE,68,-0.380332503382219,-0.435351538500533
+"myeloid","Myeloid associated","10",TRUE,88,-0.352717876311514,-0.381666902518527
+"myeloid","Myeloid associated","11",FALSE,17,-0.309935643593045,-0.298495451964158
+"myeloid","Myeloid associated","11",TRUE,118,-0.217912856801349,-0.119597152946288
+"myeloid","Myeloid associated","12",FALSE,55,-0.284299657017026,-0.248657422145781
+"fibroblast","Fibroblast / ECM","0",FALSE,1121,0.371330557857341,0.611515996160856
+"fibroblast","Fibroblast / ECM","0",TRUE,80,0.099754418881161,0.216254735854948
+"fibroblast","Fibroblast / ECM","1",FALSE,885,0.0305649155844481,0.115553951256941
+"fibroblast","Fibroblast / ECM","2",FALSE,480,0.658430382422489,1.02937096279759
+"fibroblast","Fibroblast / ECM","2",TRUE,2,0.362153049357583,0.598158734400829
+"fibroblast","Fibroblast / ECM","3",FALSE,419,-0.869256378608643,-1.19407693212509
+"fibroblast","Fibroblast / ECM","3",TRUE,2,-0.533818134534796,-0.7058685659289
+"fibroblast","Fibroblast / ECM","4",FALSE,247,-0.264420676203874,-0.313778232424201
+"fibroblast","Fibroblast / ECM","4",TRUE,123,-0.220207827615833,-0.249429330784663
+"fibroblast","Fibroblast / ECM","5",FALSE,304,-0.826203822249571,-1.13141675973281
+"fibroblast","Fibroblast / ECM","6",FALSE,257,-0.258163277278376,-0.304670998648606
+"fibroblast","Fibroblast / ECM","6",TRUE,8,-0.174138805729787,-0.182378890637799
+"fibroblast","Fibroblast / ECM","7",FALSE,125,0.0163004765575978,0.0947929957158354
+"fibroblast","Fibroblast / ECM","7",TRUE,139,-0.08746847179764,-0.0562359034434813
+"fibroblast","Fibroblast / ECM","8",FALSE,204,-1.1737779980393,-1.63728817866658
+"fibroblast","Fibroblast / ECM","9",FALSE,138,-0.169541377765909,-0.175687635735882
+"fibroblast","Fibroblast / ECM","9",TRUE,18,-0.080778836747883,-0.0464995783350909
+"fibroblast","Fibroblast / ECM","10",FALSE,68,-0.590614783596751,-0.788532363912086
+"fibroblast","Fibroblast / ECM","10",TRUE,88,-0.656275638035519,-0.884097431506286
+"fibroblast","Fibroblast / ECM","11",FALSE,17,-0.00764041558196937,0.0599485972513475
+"fibroblast","Fibroblast / ECM","11",TRUE,118,-0.0450771426279428,0.00546189613797153
+"fibroblast","Fibroblast / ECM","12",FALSE,55,-0.684714440147727,-0.925488242962838
+"endothelial","Endothelial","0",FALSE,1121,0.179567994060376,0.575877306756475
+"endothelial","Endothelial","0",TRUE,80,-0.0695110231154218,-0.189982268581772
+"endothelial","Endothelial","1",FALSE,885,-0.18401638122288,-0.542059396267872
+"endothelial","Endothelial","2",FALSE,480,-0.217212463342346,-0.644129565177219
+"endothelial","Endothelial","2",TRUE,2,-0.157704156960836,-0.461155476186514
+"endothelial","Endothelial","3",FALSE,419,-0.240653509446772,-0.716205285639649
+"endothelial","Endothelial","3",TRUE,2,-0.0869853940212536,-0.243711861836902
+"endothelial","Endothelial","4",FALSE,247,-0.125030552727109,-0.360691804268497
+"endothelial","Endothelial","4",TRUE,123,-0.155376723870238,-0.45399916515476
+"endothelial","Endothelial","5",FALSE,304,-0.193948998458266,-0.572599865329227
+"endothelial","Endothelial","6",FALSE,257,0.0700961765824378,0.239277136273281
+"endothelial","Endothelial","6",TRUE,8,0.169428449118332,0.54470058351625
+"endothelial","Endothelial","7",FALSE,125,0.217238247127959,0.691704502255889
+"endothelial","Endothelial","7",TRUE,139,-0.0845743821388152,-0.236298565617267
+"endothelial","Endothelial","8",FALSE,204,-0.109889737979983,-0.31413734904385
+"endothelial","Endothelial","9",FALSE,138,-0.163548420123036,-0.479125215084305
+"endothelial","Endothelial","9",TRUE,18,-0.153568288444755,-0.448438650251935
+"endothelial","Endothelial","10",FALSE,68,-0.0855142175453146,-0.239188339125573
+"endothelial","Endothelial","10",TRUE,88,-0.165552879117304,-0.485288456498774
+"endothelial","Endothelial","11",FALSE,17,-0.10568611429701,-0.301212191857883
+"endothelial","Endothelial","11",TRUE,118,-0.169713495035291,-0.498081374891598
+"endothelial","Endothelial","12",FALSE,55,-0.227477359446944,-0.675691713850745
+"proliferation","Proliferation","0",FALSE,1121,-0.187228779051875,-0.623431599478366
+"proliferation","Proliferation","0",TRUE,80,-0.118718393462614,-0.414420583734082
+"proliferation","Proliferation","1",FALSE,885,0.257380018214197,0.732977878094211
+"proliferation","Proliferation","2",FALSE,480,0.111486821500974,0.287887911471825
+"proliferation","Proliferation","2",TRUE,2,0.141078687961069,0.378166575259743
+"proliferation","Proliferation","3",FALSE,419,-0.0895936160283018,-0.325566911951131
+"proliferation","Proliferation","3",TRUE,2,0.23862278261629,0.67575343203172
+"proliferation","Proliferation","4",FALSE,247,-0.272479249674754,-0.883513152140932
+"proliferation","Proliferation","4",TRUE,123,-0.212599005561145,-0.700830912980351
+"proliferation","Proliferation","5",FALSE,304,-0.00442250640401332,-0.0657274732802356
+"proliferation","Proliferation","6",FALSE,257,-0.180501417218877,-0.602907810013449
+"proliferation","Proliferation","6",TRUE,8,-0.108190895751367,-0.382303365724756
+"proliferation","Proliferation","7",FALSE,125,-0.165256533278513,-0.556398822363281
+"proliferation","Proliferation","7",TRUE,139,-0.131448669434493,-0.453258022593929
+"proliferation","Proliferation","8",FALSE,204,-0.0651410621058634,-0.250967227700167
+"proliferation","Proliferation","9",FALSE,138,0.126320664212686,0.333142897353145
+"proliferation","Proliferation","9",TRUE,18,0.184993950761396,0.512142958630329
+"proliferation","Proliferation","10",FALSE,68,0.0206217839801565,0.010677476520698
+"proliferation","Proliferation","10",TRUE,88,0.0867281026196338,0.212354181258412
+"proliferation","Proliferation","11",FALSE,17,-0.134053625019517,-0.461205203274811
+"proliferation","Proliferation","11",TRUE,118,0.0787002619876987,0.187862899968981
+"proliferation","Proliferation","12",FALSE,55,0.140349009287838,0.375940476554457
+"basal","Basal associated","0",FALSE,1121,-0.0402861945029765,-0.205955667169718
+"basal","Basal associated","0",TRUE,80,-0.0108593694316538,-0.0585013486802822
+"basal","Basal associated","1",FALSE,885,-0.0667467065191045,-0.338546143946026
+"basal","Basal associated","2",FALSE,480,-0.0507729187630606,-0.258503394463081
+"basal","Basal associated","2",TRUE,2,-0.0347289183988387,-0.178108817956215
+"basal","Basal associated","3",FALSE,419,-0.04059133190105,-0.207484674358551
+"basal","Basal associated","3",TRUE,2,0.111249460304295,0.553371465550152
+"basal","Basal associated","4",FALSE,247,-0.0570228257542043,-0.289820934624746
+"basal","Basal associated","4",TRUE,123,-0.0305272074339872,-0.157054544336478
+"basal","Basal associated","5",FALSE,304,-0.0728791511153004,-0.369275094025235
+"basal","Basal associated","6",FALSE,257,-0.0317477570262814,-0.163170573091808
+"basal","Basal associated","6",TRUE,8,-0.0131803013866124,-0.0701312625037851
+"basal","Basal associated","7",FALSE,125,-0.0292067485987898,-0.150437882254671
+"basal","Basal associated","7",TRUE,139,-0.0142307291278253,-0.0753948309087193
+"basal","Basal associated","8",FALSE,204,-0.0767757246820783,-0.388800360456139
+"basal","Basal associated","9",FALSE,138,-0.0381677858685063,-0.19534057360387
+"basal","Basal associated","9",TRUE,18,-0.0258178357505739,-0.133456443270254
+"basal","Basal associated","10",FALSE,68,-0.0428771575519197,-0.218938674670094
+"basal","Basal associated","10",TRUE,88,-0.0337459984311219,-0.173183522970499
+"basal","Basal associated","11",FALSE,17,-0.0217187388633076,-0.112916356581695
+"basal","Basal associated","11",TRUE,118,-0.0056922916511301,-0.0326097368308093
+"basal","Basal associated","12",FALSE,55,-0.0688475620015302,-0.349073280755895
+"secretory","Secretory associated","0",FALSE,1121,0.0653245454973352,-0.0403532658975527
+"secretory","Secretory associated","0",TRUE,80,0.371567486310676,0.443148765682044
+"secretory","Secretory associated","1",FALSE,885,-0.558770366361477,-1.02568588117617
+"secretory","Secretory associated","2",FALSE,480,-0.291379544401759,-0.603524295018789
+"secretory","Secretory associated","2",TRUE,2,-0.184748468718169,-0.435173176179588
+"secretory","Secretory associated","3",FALSE,419,0.561436134384593,0.742916906731097
+"secretory","Secretory associated","3",TRUE,2,0.395204670792108,0.480467590688234
+"secretory","Secretory associated","4",FALSE,247,1.53869876686851,2.28583726576984
+"secretory","Secretory associated","4",TRUE,123,1.09813929923316,1.59027381190675
+"secretory","Secretory associated","5",FALSE,304,0.124191813900299,0.0525874686407916
+"secretory","Secretory associated","6",FALSE,257,0.124465400246113,0.0530194118348514
+"secretory","Secretory associated","6",TRUE,8,0.0143274637274995,-0.120868403895053
+"secretory","Secretory associated","7",FALSE,125,0.388404240678892,0.469730945570399
+"secretory","Secretory associated","7",TRUE,139,0.515891988921708,0.671010965652496
+"secretory","Secretory associated","8",FALSE,204,-0.0360087631017497,-0.200340171862523
+"secretory","Secretory associated","9",FALSE,138,-0.467931184014196,-0.882267296260252
+"secretory","Secretory associated","9",TRUE,18,-0.294045724308362,-0.607733709276553
+"secretory","Secretory associated","10",FALSE,68,0.263843891368028,0.273072757185332
+"secretory","Secretory associated","10",TRUE,88,0.377092455217118,0.451871689004241
+"secretory","Secretory associated","11",FALSE,17,-0.146398235778654,-0.374625117541697
+"secretory","Secretory associated","11",TRUE,118,0.0465220395973562,-0.0700390107420954
+"secretory","Secretory associated","12",FALSE,55,-0.27430710539963,-0.576570011861683
+"adipocyte","Adipocyte associated","0",FALSE,1121,-0.0412761348267626,-0.18607963441693
+"adipocyte","Adipocyte associated","0",TRUE,80,-0.0144518587894808,-0.0581275525180709
+"adipocyte","Adipocyte associated","1",FALSE,885,-0.0759063917880032,-0.35126632831781
+"adipocyte","Adipocyte associated","2",FALSE,480,-0.0604215877443716,-0.277403648392178
+"adipocyte","Adipocyte associated","2",TRUE,2,-0.0262874768601389,-0.114583576553749
+"adipocyte","Adipocyte associated","3",FALSE,419,-0.0813473372302047,-0.377219695926323
+"adipocyte","Adipocyte associated","3",TRUE,2,-0.0585777122740046,-0.268608342794078
+"adipocyte","Adipocyte associated","4",FALSE,247,-0.0683995558375001,-0.315458641019741
+"adipocyte","Adipocyte associated","4",TRUE,123,-0.0404381025437896,-0.182082211517023
+"adipocyte","Adipocyte associated","5",FALSE,304,-0.0803008409426756,-0.372227897508253
+"adipocyte","Adipocyte associated","6",FALSE,257,-0.029714647795178,-0.130931218352247
+"adipocyte","Adipocyte associated","6",TRUE,8,-0.014675002340795,-0.0591919496303462
+"adipocyte","Adipocyte associated","7",FALSE,125,0.556126950845868,2.66353943594965
+"adipocyte","Adipocyte associated","7",TRUE,139,0.189196879722228,0.913279095416571
+"adipocyte","Adipocyte associated","8",FALSE,204,-0.0841720419535835,-0.390693567489661
+"adipocyte","Adipocyte associated","9",FALSE,138,-0.0421120789773612,-0.190067096903209
+"adipocyte","Adipocyte associated","9",TRUE,18,-0.0365815810796399,-0.163686563129727
+"adipocyte","Adipocyte associated","10",FALSE,68,-0.0489914347818217,-0.222881697233161
+"adipocyte","Adipocyte associated","10",TRUE,88,-0.0376655138215498,-0.168856933833226
+"adipocyte","Adipocyte associated","11",FALSE,17,-0.0258955627854091,-0.11271414225038
+"adipocyte","Adipocyte associated","11",TRUE,118,-0.00716703787691222,-0.0233788793114574
+"adipocyte","Adipocyte associated","12",FALSE,55,-0.0779993843630613,-0.36124992515395
+"hypoxia","Hypoxia associated","0",FALSE,1121,-0.0894001509740213,-0.330246183964327
+"hypoxia","Hypoxia associated","0",TRUE,80,-0.0736686937288139,-0.245516014677195
+"hypoxia","Hypoxia associated","1",FALSE,885,-0.0385438037485789,-0.0563321502819315
+"hypoxia","Hypoxia associated","2",FALSE,480,0.210821076251819,1.28675566207798
+"hypoxia","Hypoxia associated","2",TRUE,2,-0.0385181396044075,-0.0561939223195527
+"hypoxia","Hypoxia associated","3",FALSE,419,-0.021935734501603,0.0331194813688732
+"hypoxia","Hypoxia associated","3",TRUE,2,0.0462598969444486,0.400423495676077
+"hypoxia","Hypoxia associated","4",FALSE,247,-0.106426950301968,-0.421953110219645
+"hypoxia","Hypoxia associated","4",TRUE,123,-0.0842941416016399,-0.30274504203195
+"hypoxia","Hypoxia associated","5",FALSE,304,-0.137602015342646,-0.589863081766542
+"hypoxia","Hypoxia associated","6",FALSE,257,-0.096451637311631,-0.368225731681916
+"hypoxia","Hypoxia associated","6",TRUE,8,-0.118917959402967,-0.489230114453768
+"hypoxia","Hypoxia associated","7",FALSE,125,-0.0825060195696478,-0.293114155324179
+"hypoxia","Hypoxia associated","7",TRUE,139,-0.0727795018674169,-0.240726796757293
+"hypoxia","Hypoxia associated","8",FALSE,204,-0.0969080564953514,-0.370684021088913
+"hypoxia","Hypoxia associated","9",FALSE,138,-0.0578771263452221,-0.160462090119219
+"hypoxia","Hypoxia associated","9",TRUE,18,-0.0300377422570273,-0.0105182108030893
+"hypoxia","Hypoxia associated","10",FALSE,68,-0.109209735771187,-0.436941288378954
+"hypoxia","Hypoxia associated","10",TRUE,88,-0.0988348820967003,-0.381061969987373
+"hypoxia","Hypoxia associated","11",FALSE,17,0.0745471910855317,0.552779833928151
+"hypoxia","Hypoxia associated","11",TRUE,118,-0.030567757577904,-0.0133728915337213
+"hypoxia","Hypoxia associated","12",FALSE,55,-0.072781650329851,-0.240738368449789
+"matrix","Matrix remodelling","0",FALSE,1121,-0.0804049040242223,-0.176205547377663
+"matrix","Matrix remodelling","0",TRUE,80,-0.0449285975780505,-0.0889515924108441
+"matrix","Matrix remodelling","1",FALSE,885,0.24587162703804,0.626271390046261
+"matrix","Matrix remodelling","2",FALSE,480,0.622962716965927,1.55372670529673
+"matrix","Matrix remodelling","2",TRUE,2,0.232495098924062,0.593371826969132
+"matrix","Matrix remodelling","3",FALSE,419,-0.34612962317581,-0.829755338802617
+"matrix","Matrix remodelling","3",TRUE,2,-0.405609796310131,-0.976046789857568
+"matrix","Matrix remodelling","4",FALSE,247,-0.229830851578237,-0.54371857804039
+"matrix","Matrix remodelling","4",TRUE,123,-0.169037317585212,-0.394196916721175
+"matrix","Matrix remodelling","5",FALSE,304,-0.289555639807241,-0.690611659777727
+"matrix","Matrix remodelling","6",FALSE,257,-0.265726521284056,-0.632003956699174
+"matrix","Matrix remodelling","6",TRUE,8,-0.0895581966349881,-0.198718065203319
+"matrix","Matrix remodelling","7",FALSE,125,-0.205581597880537,-0.484077552745707
+"matrix","Matrix remodelling","7",TRUE,139,-0.128444003818275,-0.294357685240062
+"matrix","Matrix remodelling","8",FALSE,204,-0.462445288085455,-1.11583364865601
+"matrix","Matrix remodelling","9",FALSE,138,0.0247433275722174,0.0824064667697801
+"matrix","Matrix remodelling","9",TRUE,18,-0.087071300186425,-0.192601544841784
+"matrix","Matrix remodelling","10",FALSE,68,-0.312188435812459,-0.746277008322647
+"matrix","Matrix remodelling","10",TRUE,88,-0.306863503764642,-0.73318034106371
+"matrix","Matrix remodelling","11",FALSE,17,0.154473709452835,0.401478265171757
+"matrix","Matrix remodelling","11",TRUE,118,-0.0148928001156227,-0.0150785661093144
+"matrix","Matrix remodelling","12",FALSE,55,-0.20111221105988,-0.473085098472865
+"lymphoid","Lymphoid chemokines","0",FALSE,1121,0.404849669039239,0.83450600643795
+"lymphoid","Lymphoid chemokines","0",TRUE,80,0.504941015368732,1.02905734123207
+"lymphoid","Lymphoid chemokines","1",FALSE,885,-0.353833397258159,-0.640174958966978
+"lymphoid","Lymphoid chemokines","2",FALSE,480,-0.314438880834846,-0.563602347699523
+"lymphoid","Lymphoid chemokines","2",TRUE,2,-0.190154177453026,-0.322025469936018
+"lymphoid","Lymphoid chemokines","3",FALSE,419,-0.330411754504589,-0.594649426262305
+"lymphoid","Lymphoid chemokines","3",TRUE,2,-0.27091913688011,-0.479011375684618
+"lymphoid","Lymphoid chemokines","4",FALSE,247,-0.251628065709013,-0.441514591161505
+"lymphoid","Lymphoid chemokines","4",TRUE,123,-0.209648787102837,-0.359917879896973
+"lymphoid","Lymphoid chemokines","5",FALSE,304,-0.365088564000884,-0.662052052176607
+"lymphoid","Lymphoid chemokines","6",FALSE,257,0.26622023292725,0.565046729223725
+"lymphoid","Lymphoid chemokines","6",TRUE,8,0.559846638305003,1.13577947677804
+"lymphoid","Lymphoid chemokines","7",FALSE,125,-0.0312593782920897,-0.0131756402330577
+"lymphoid","Lymphoid chemokines","7",TRUE,139,-0.0935748693755926,-0.134300616699423
+"lymphoid","Lymphoid chemokines","8",FALSE,204,-0.384509502938866,-0.699801265589136
+"lymphoid","Lymphoid chemokines","9",FALSE,138,-0.240254316333202,-0.419407004403769
+"lymphoid","Lymphoid chemokines","9",TRUE,18,-0.19483711460481,-0.331127871962237
+"lymphoid","Lymphoid chemokines","10",FALSE,68,-0.255977174379236,-0.449968118144458
+"lymphoid","Lymphoid chemokines","10",TRUE,88,-0.215932052413611,-0.372130900281898
+"lymphoid","Lymphoid chemokines","11",FALSE,17,-0.140985096825117,-0.226453668600973
+"lymphoid","Lymphoid chemokines","11",TRUE,118,-0.257960159492406,-0.453822521295099
+"lymphoid","Lymphoid chemokines","12",FALSE,55,-0.383003337409715,-0.696873674694789

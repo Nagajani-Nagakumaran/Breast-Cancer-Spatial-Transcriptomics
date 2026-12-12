@@ -1,0 +1,7 @@
+"stage","configuration","message","events"
+"pre","native_v2","alternation limit reached",14
+"pre","native_v2","iteration limit reached",466
+"pre","native_v2","NaNs produced",2
+"pre","explicit_nb_offset","alternation limit reached",14
+"pre","explicit_nb_offset","iteration limit reached",466
+"pre","explicit_nb_offset","NaNs produced",2

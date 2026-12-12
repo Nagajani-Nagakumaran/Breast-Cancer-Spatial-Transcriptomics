@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spatial transcriptomics of human breast cancer: Part A reports</title>
+<style>
+  body { font-family: Charter, "Bitstream Charter", Georgia, "Times New Roman", serif; color: #1f1f1f;
+         line-height: 1.6; max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem; }
+  h1, h2, .meta, table, footer { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  h1 { font-size: 1.7rem; font-weight: 600; margin-bottom: .2rem; }
+  h2 { font-size: 1.15rem; font-weight: 600; margin-top: 2.2rem; border-bottom: 1px solid #d8d8d8; padding-bottom: .2rem; }
+  .meta { color: #555; font-size: .9rem; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { text-align: left; padding: .45rem .6rem; vertical-align: top; }
+  thead th { border-top: 1.5px solid #222; border-bottom: 1px solid #222; font-weight: 600; }
+  tbody tr:last-child td { border-bottom: 1.5px solid #222; }
+  td.num { width: 2.5rem; color: #555; }
+  a { color: #397A91; }
+  footer { margin-top: 2.5rem; font-size: .82rem; color: #555; }
+</style>
+</head>
+<body>
+<h1>Spatial transcriptomics of human breast cancer</h1>
+<p class="meta">Part A · Nagajani Nagakumaran</p>
+
+<p>Rendered reports for the analysis of one invasive ductal carcinoma section profiled with 10x Genomics Visium (4,898 spots). Each report contains the code, results and figures for one stage of the workflow; code is folded by default. Clusters and programme scores describe mixed spots, not cell types, and all results come from a single section.</p>
+
+<h2>Reports</h2>
+<table>
+<thead><tr><th></th><th>Report</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td class="num">01</td><td><a href="visium_spatial/notebooks/01_data_loading_and_qc.html">Spatial quality control</a></td><td>Import, spot-level QC metrics and outlier flags</td></tr>
+<tr><td class="num">02</td><td><a href="visium_spatial/notebooks/02_normalisation_and_clustering.html">Normalisation and clustering</a></td><td>SCTransform, PCA, clustering and QC by cluster</td></tr>
+<tr><td class="num">03</td><td><a href="visium_spatial/notebooks/03_cluster_markers.html">Cluster markers</a></td><td>Marker genes; raw versus SCT-corrected detection</td></tr>
+<tr><td class="num">04</td><td><a href="visium_spatial/notebooks/04_tme_characterisation.html">Tumour microenvironment characterisation</a></td><td>Molecular programme scores, panel provenance and score components</td></tr>
+<tr><td class="num">05</td><td><a href="visium_spatial/notebooks/05_spatial_gene_programmes.html">Spatial gene programmes</a></td><td>Moran's I for genes, programmes and QC metrics</td></tr>
+<tr><td class="num">06</td><td><a href="visium_spatial/notebooks/06_robustness_and_sensitivity.html">Robustness and sensitivity</a></td><td>Clustering, QC filtering, normalisation, estimator, scoring and spatial sensitivity</td></tr>
+</tbody>
+</table>
+
+<h2>Source and reproduction</h2>
+<p>Notebooks, exported tables, figures and the locked R environment are in the <a href="https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics">GitHub repository</a>. Instructions for reproducing the analysis from the public data are in <a href="https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/blob/main/REPRODUCIBILITY.md">REPRODUCIBILITY.md</a>.</p>
+
+<footer>
+Data: <a href="https://www.10xgenomics.com/datasets/human-breast-cancer-visium-fresh-frozen-whole-transcriptome-1-standard">Human Breast Cancer: Visium Fresh Frozen, Whole Transcriptome</a>, 10x Genomics, CC BY 4.0.
+Gene sets: MSigDB Hallmark collection, release 2025.1.Hs, CC BY 4.0.
+</footer>
+</body>
+</html>

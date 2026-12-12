@@ -1,0 +1,6 @@
+"method","original_genes","compared_genes","rank_rho","top_k","top_overlap","median_abs_i_change"
+"Fixed SCT; filtered",1000,1000,0.997350685350685,50,47,0.00976048934836014
+"Refitted SCT; filtered",1000,1000,0.997145977145977,50,47,0.00984783537889415
+"Fixed SCT; selective filter",1000,1000,0.999766575766576,50,48,0.0040830011510154
+"Refitted SCT; selective filter",1000,1000,0.999757923757924,50,48,0.00404645337304
+"glmGamPoi SCT; all spots; neighbour weights",1000,1000,0.999995343995344,50,50,0.000178820775633436

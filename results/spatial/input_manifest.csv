@@ -1,0 +1,8 @@
+"file","size_bytes","md5"
+"spatial/aligned_fiducials.jpg",845025,"ae60a87d41c8b168247e46989cd72a17"
+"spatial/detected_tissue_image.jpg",964420,"af6e5ff0ad785c4cf31a426771bbb072"
+"spatial/scalefactors_json.json",166,"d638e8f552073e12ca8258e32ab041d8"
+"spatial/tissue_hires_image.png",3097902,"45c9bf42e688c81bc3c7b38bccd22328"
+"spatial/tissue_lowres_image.png",282830,"46e278f8debfe5e4af1af495f420fc20"
+"spatial/tissue_positions_list.csv",193278,"4f492df52d11c70b4b1e1c308a3fb40f"
+"Visium_Human_Breast_Cancer_filtered_feature_bc_matrix.h5",23942611,"cba8d9f6e27bf79cf033a0f7b37b0f7d"

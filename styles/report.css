@@ -1,0 +1,56 @@
+/* Shared report style for the analysis notebooks. */
+
+body {
+  font-family: Charter, "Bitstream Charter", Georgia, "Times New Roman", serif;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: #1f1f1f;
+}
+
+h1, h2, h3, h4, .title, #TOC, .sidebar nav, .quarto-title-meta {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+h1.title { font-size: 1.9rem; font-weight: 600; margin-bottom: .25rem; }
+h2 { font-size: 1.35rem; font-weight: 600; margin-top: 2.2rem; padding-bottom: .2rem; border-bottom: 1px solid #d8d8d8; }
+h3 { font-size: 1.1rem; font-weight: 600; margin-top: 1.6rem; }
+p { margin-bottom: .9rem; }
+
+/* Tables: booktabs-style rules, tabular figures, captions above. */
+table {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+  margin: .4rem 0 1.6rem;
+  width: auto;
+}
+.table > :not(caption) > * > * { border-bottom-width: 0; padding: .28rem .7rem; background: transparent; box-shadow: none; }
+table thead th { border-top: 1.5px solid #222 !important; border-bottom: 1px solid #222 !important; font-weight: 600; vertical-align: bottom; }
+table tbody tr:last-child td { border-bottom: 1.5px solid #222 !important; }
+table caption {
+  caption-side: top;
+  text-align: left;
+  color: #222;
+  font-size: .9rem;
+  padding: 0 0 .45rem;
+}
+table code { font-size: .8rem; color: #333; background: none; padding: 0; }
+
+/* Figures and captions. */
+figure, .quarto-figure { margin: 1rem 0 1.8rem; }
+figcaption, .figure-caption {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: .88rem;
+  line-height: 1.45;
+  color: #333;
+  text-align: left;
+  margin-top: .5rem;
+}
+img { max-width: 100%; }
+
+/* Code: available but unobtrusive. */
+details.code-fold > summary { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: .8rem; color: #555; }
+pre, code { font-size: .8rem; }
+div.sourceCode { background: #f7f7f7; border: none; border-radius: 3px; }
+
+/* Table of contents. */
+#TOC, nav#TOC { font-size: .85rem; }

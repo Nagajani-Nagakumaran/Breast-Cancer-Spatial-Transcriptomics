@@ -1,0 +1,16 @@
+"check","value","pass"
+"cluster labels identical to 02_spot_clusters","TRUE",TRUE
+"cluster ARI","1",TRUE
+"palette covers all clusters","13",TRUE
+"radius vs 05","0",TRUE
+"edges vs 05","14418",TRUE
+"isolated spots vs 05","0",TRUE
+"filtered edges vs 06","12112",TRUE
+"filtered isolated spots vs 06","9",TRUE
+"filtered radius unchanged","0",TRUE
+"1,000-gene inverse-distance I vs 05 (max abs diff)","5.27355936697e-16",TRUE
+"candidate neighbour I vs 05 (max abs diff)","4.4408920985e-16",TRUE
+"candidate inverse-distance I vs 05 (max abs diff)","4.4408920985e-16",TRUE
+"profile rows matched","637",TRUE
+"log mean expression vs 03 (max abs diff)","5.3290705182e-15",TRUE
+"SCT detection vs 03 (max abs diff)","4.97379915032e-14",TRUE

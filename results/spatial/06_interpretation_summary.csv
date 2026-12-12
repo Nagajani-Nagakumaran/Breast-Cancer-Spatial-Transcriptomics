@@ -1,0 +1,8 @@
+"interpretation","evidence","assessment"
+"Primary partition","ARI 0.932 (union filter), 0.939 (selective), 0.852 (glmGamPoi), 0.529 (log-normalised); parameter grid 0.580–1.000","Robust to QC filtering and estimator; sensitive to the normalisation workflow"
+"Cluster correspondence","Stable: 8, 12; partly stable: 0, 2, 3; sensitive: 1, 4, 5, 6, 7, 9, 10, 11","Cluster-specific; see Table 6.4"
+"Cluster identities","Unresolved in Notebook 04: 1, 3, 5, 6, 7, 8, 9, 10, 11, 12","Unresolved"
+"Programme scores","ρ ≥ 0.9 with refitted and glmGamPoi scores: 12 of 12; panel-mean ρ < 0.8: Basal associated, Adipocyte associated","Robust to refitting and estimator by the stated correlation rule; some sensitive to scoring method"
+"Programme peaks","Median peak differs under at least one method: Epithelial / luminal, Endothelial, Basal associated","Sensitive for the programmes listed"
+"Hypoxia programme","Hallmark vs panel ρ = 0.382; peak cluster 2 vs 2","Same median peak; assess spot-level agreement separately"
+"Spatial gene ranking","Spearman ρ 0.997–1.000 across filters, refits and estimator","Robust"

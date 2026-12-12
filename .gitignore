@@ -24,3 +24,18 @@ Thumbs.db
 pathology/qupath_project/data/
 
 results/morans_i_spatially_variable_genes.csv
+# Automatically generated R plots
+Rplots.pdf
+
+# Single-cell transcriptomics datasets
+*.h5ad
+*.loom
+
+# Generated Quarto reports
+reports/
+.quarto/
+*_files/
+*_cache/
+
+/.quarto/
+**/*.quarto_ipynb

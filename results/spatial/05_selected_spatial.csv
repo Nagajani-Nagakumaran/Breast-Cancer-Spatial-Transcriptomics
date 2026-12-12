@@ -1,0 +1,24 @@
+"feature","family","expression","global_i","local_i","permutations","exceedances","p_permutation","p_adj_bh","label","comparison_rank","comparison_set_size","in_screen"
+"CCL19","Candidate gene","SCT log-corrected",0.283273799514243,0.551449129476283,1999,0,5e-04,5e-04,"CCL19",93,1003,TRUE
+"CCL21","Candidate gene","SCT log-corrected",0.149417697025771,0.353375038088693,1999,0,5e-04,5e-04,"CCL21",272,1003,TRUE
+"COL11A1","Candidate gene","SCT log-corrected",0.238532331208107,0.334243853282866,1999,0,5e-04,5e-04,"COL11A1",305,1003,TRUE
+"GREM1","Candidate gene","SCT log-corrected",0.0598514621302345,0.0894777025093762,1999,0,5e-04,5e-04,"GREM1",859,1003,FALSE
+"VEGFA","Candidate gene","SCT log-corrected",0.201568352836414,0.301847797753611,1999,0,5e-04,5e-04,"VEGFA",348,1003,TRUE
+"MKI67","Candidate gene","SCT log-corrected",0.0919241300420989,0.148412289395469,1999,0,5e-04,5e-04,"MKI67",656,1003,FALSE
+"EPCAM","Candidate gene","SCT log-corrected",0.0969682781340602,0.203476947642545,1999,0,5e-04,5e-04,"EPCAM",537,1003,FALSE
+"KRT19","Candidate gene","SCT log-corrected",0.362424233223578,0.702342899950413,1999,0,5e-04,5e-04,"KRT19",22,1003,TRUE
+"epithelial","Programme","Raw module score",0.348127519724497,0.658115990799207,1999,0,5e-04,5e-04,"Epithelial / luminal",NA,NA,NA
+"tcell","Programme","Raw module score",0.208311407727876,0.461447847869219,1999,0,5e-04,5e-04,"T-cell associated",NA,NA,NA
+"myeloid","Programme","Raw module score",0.324926021387669,0.668426890019395,1999,0,5e-04,5e-04,"Myeloid associated",NA,NA,NA
+"fibroblast","Programme","Raw module score",0.30870240075223,0.60270062105071,1999,0,5e-04,5e-04,"Fibroblast / ECM",NA,NA,NA
+"endothelial","Programme","Raw module score",0.181246412099005,0.351541369323936,1999,0,5e-04,5e-04,"Endothelial",NA,NA,NA
+"proliferation","Programme","Raw module score",0.145101094716052,0.239695937252664,1999,0,5e-04,5e-04,"Proliferation",NA,NA,NA
+"basal","Programme","Raw module score",0.28022625797785,0.603586596147687,1999,0,5e-04,5e-04,"Basal associated",NA,NA,NA
+"secretory","Programme","Raw module score",0.555524199708194,0.825378596146564,1999,0,5e-04,5e-04,"Secretory associated",NA,NA,NA
+"adipocyte","Programme","Raw module score",0.304712305975947,0.648966437876289,1999,0,5e-04,5e-04,"Adipocyte associated",NA,NA,NA
+"hypoxia","Programme","Raw module score",0.258088774074102,0.446702798839797,1999,0,5e-04,5e-04,"Hypoxia associated",NA,NA,NA
+"matrix","Programme","Raw module score",0.457454431269094,0.64224287953192,1999,0,5e-04,5e-04,"Matrix remodelling",NA,NA,NA
+"lymphoid","Programme","Raw module score",0.317373614911148,0.619082132966922,1999,0,5e-04,5e-04,"Lymphoid chemokines",NA,NA,NA
+"counts","QC metric","log1p UMI counts",0.420373887694994,0.815964123995663,NA,NA,NA,NA,"UMI counts",NA,NA,NA
+"features","QC metric","log1p detected genes",0.432310489643679,0.826455412022141,NA,NA,NA,NA,"Detected genes",NA,NA,NA
+"mitochondrial","QC metric","Mitochondrial fraction",0.396055974022055,0.771692875584328,NA,NA,NA,NA,"Mitochondrial transcripts (%)",NA,NA,NA

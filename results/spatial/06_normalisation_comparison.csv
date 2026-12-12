@@ -1,0 +1,5 @@
+"scenario","pcs","resolution","spots","reference_clusters","clusters","ari","hvg_overlap","reference_hvg","alternative_hvg"
+"QC-filtered SCT",30,0.5,4320,13,11,0.931989775694659,2731,3000,3000
+"Log-normalised",30,0.5,4898,13,11,0.52933199727082,1502,3000,3000
+"Selective-filtered SCT",30,0.5,4684,13,12,0.939095562771649,2803,3000,3000
+"glmGamPoi SCT",30,0.5,4898,13,13,0.852428996159586,2927,3000,3000

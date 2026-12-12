@@ -1,0 +1,24 @@
+# Shared rendering options for the Visium notebooks; each notebook sets only its title and author.
+engine: knitr
+format:
+  html:
+    theme: default
+    css: ../../styles/report.css
+    toc: true
+    toc-depth: 2
+    toc-title: Contents
+    number-sections: true
+    code-fold: true
+    code-summary: "Code"
+    code-tools: true
+    code-overflow: wrap
+    fig-dpi: 150
+    fig-align: center
+execute:
+  echo: true
+  warning: true
+  message: false
+  error: false
+knitr:
+  opts_chunk:
+    comment: ""

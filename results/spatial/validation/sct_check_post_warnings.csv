@@ -1,0 +1,5 @@
+"stage","configuration","message","events"
+"post","explicit_nb_offset","alternation limit reached",14
+"post","explicit_nb_offset","iteration limit reached",466
+"post","explicit_nb_offset","NaNs produced",2
+"post","glmgampoi_v2","none",0

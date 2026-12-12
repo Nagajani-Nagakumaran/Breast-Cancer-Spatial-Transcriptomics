@@ -1,0 +1,31 @@
+"check","value","pass"
+"06_clustering_grid.csv original rows and columns unchanged","TRUE",TRUE
+"06_normalisation_comparison.csv original rows and columns unchanged","TRUE",TRUE
+"06_cluster_matches.csv original rows and columns unchanged","TRUE",TRUE
+"06_spot_assignments.csv original rows and columns unchanged","TRUE",TRUE
+"06_cluster_retention.csv original rows and columns unchanged","TRUE",TRUE
+"06_sct_warnings.csv original rows and columns unchanged","TRUE",TRUE
+"06_programme_coverage.csv original rows and columns unchanged","TRUE",TRUE
+"06_programme_stability.csv original rows and columns unchanged","TRUE",TRUE
+"06_programme_profiles.csv original rows and columns unchanged","TRUE",TRUE
+"06_graph_summary.csv original rows and columns unchanged","TRUE",TRUE
+"06_spatial_sensitivity.csv original rows and columns unchanged","TRUE",TRUE
+"06_gene_rank_summary.csv original rows and columns unchanged","TRUE",TRUE
+"06_gene_rank_comparison.csv original rows and columns unchanged","TRUE",TRUE
+"06_summary.csv original rows and columns unchanged","TRUE",TRUE
+"06_sct_warning_log.txt unchanged","TRUE",TRUE
+"06_programme_peaks original rows unchanged","TRUE",TRUE
+"06_parameters: original settings unchanged; glmGamPoi now installed","TRUE",TRUE
+"selective filter excludes 214 spots; per-cluster retention recomputed","TRUE",TRUE
+"ARI for the four workflows recomputed from assignments","0.932;0.5293;0.9391;0.8524",TRUE
+"best-match Jaccard for the four workflows recomputed","TRUE",TRUE
+"selective workflow contains exactly the spots meeting fewer than two criteria","TRUE",TRUE
+"cluster robustness table follows matches and its rule","0:Partly stable; 1:Sensitive; 2:Partly stable; 3:Partly stable; 4:Sensitive; 5:Sensitive; 6:Sensitive; 7:Sensitive; 8:Stable; 9:Sensitive; 10:Sensitive; 11:Sensitive; 12:Stable",TRUE
+"estimator comparison: methods, warnings and shared-gene membership","1000 shared genes; 0 warnings",TRUE
+"glmGamPoi ranking agreement recomputed on shared genes","0.999995343995",TRUE
+"selective-filter ranking agreement recomputed","TRUE",TRUE
+"isolated spots at the full-tissue radius recomputed (union; selective)","9; 2",TRUE
+"Hallmark gene list, provenance and coverage consistent with the release file","200 genes; 191 scored; 4 shared",TRUE
+"Hallmark SCT gene coverage matches the primary assay","TRUE",TRUE
+"selective spatial statistics and QC adjustment independently recomputed","5.55111512313e-16",TRUE
+"summary consistent with workflow tables","TRUE",TRUE

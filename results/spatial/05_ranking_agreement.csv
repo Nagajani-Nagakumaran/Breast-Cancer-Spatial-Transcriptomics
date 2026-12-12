@@ -1,0 +1,2 @@
+"genes","spearman_moran_i","top50_overlap","top100_overlap","median_abs_rank_change","neighbour_exceeds_idw"
+1000,0.982315114315114,36,76,31,1000

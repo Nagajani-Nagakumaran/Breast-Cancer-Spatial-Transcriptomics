@@ -1,0 +1,21 @@
+"check","value","pass"
+"03_all_markers.csv original columns unchanged","TRUE",TRUE
+"03_top10_markers.csv original columns unchanged","TRUE",TRUE
+"03_marker_summary.csv original columns unchanged","TRUE",TRUE
+"03_leading_markers.csv original columns unchanged","TRUE",TRUE
+"03_qc_marker_summary.csv original columns unchanged","TRUE",TRUE
+"03_baseline_comparison.csv original columns unchanged","TRUE",TRUE
+"03_marker_panel.csv unchanged","TRUE",TRUE
+"03_cluster_expression.csv original rows unchanged","TRUE",TRUE
+"03_heatmap_values.csv original rows unchanged","TRUE",TRUE
+"03_parameters: original settings unchanged","TRUE",TRUE
+"raw detection fractions match recomputation (max abs diff)","0",TRUE
+"Seurat SCT detection fractions match recomputation (max abs diff)","0",TRUE
+"raw min.pct flag and delta consistent","TRUE",TRUE
+"cluster_expression raw detection matches recomputation (max abs diff)","5.68434188608e-14",TRUE
+"spot detection counts match recomputation","TRUE",TRUE
+"marker_summary raw min.pct counts match marker rows","0;0;0;0;0;0;0;0;0;0;0;0;0",TRUE
+"top10 raw fields equal all_markers rows","TRUE",TRUE
+"representative markers: eligible, unique, assigned to best cluster, ranked","36",TRUE
+"figure markers: representative genes, z-scored within gene","TRUE",TRUE
+"qc_marker_summary top-10 raw counts consistent","TRUE",TRUE

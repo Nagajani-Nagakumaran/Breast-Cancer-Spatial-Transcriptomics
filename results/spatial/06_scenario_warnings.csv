@@ -1,0 +1,7 @@
+"scenario","message","events"
+"Union-filtered SCT","iteration limit reached",284
+"Union-filtered SCT","alternation limit reached",8
+"Selective-filtered SCT","iteration limit reached",298
+"Selective-filtered SCT","alternation limit reached",6
+"Selective-filtered SCT","NaNs produced",2
+"glmGamPoi SCT","None",0
