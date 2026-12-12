@@ -49,18 +49,25 @@ def gene_phi(pca,sc,clf,ga,gb,logit):
     w=pca.components_.astype(float).T@(clf.coef_[0]/sc.scale_)
     intercept=float(clf.intercept_[0]-(pca.mean_.astype(float)@w)-(sc.mean_@(clf.coef_[0]/sc.scale_)))
     phi,baseline=linear_shap(w,intercept,ga,gb)
-    err=float(np.max(np.abs(phi.sum(1)+baseline-logit))); require(err<2e-5,'Gene SHAP reconstruction failure: '+str(err))
-    return phi,w,err
+    # Evaluate the same fitted affine map in float64, without refitting any model.
+    # Original PCA/StandardScaler transformations and donor means are float32.
+    projected=(np.asarray(gb,dtype=np.float64)-pca.mean_.astype(float))@pca.components_.astype(float).T
+    reference=((projected-sc.mean_)/sc.scale_)@clf.coef_[0]+clf.intercept_[0]
+    exact_err=float(np.max(np.abs(phi.sum(1)+baseline-reference)))
+    require(exact_err<1e-9,'Gene SHAP affine additivity failure: '+str(exact_err))
+    err=float(np.max(np.abs(phi.sum(1)+baseline-logit)))
+    require(err<1e-4,'Gene SHAP original-logit reconstruction failure: '+str(err))
+    return phi,w,err,exact_err
 
 def smoke():
-    rng=np.random.default_rng(9); a=rng.normal(size=(24,9)); b=rng.normal(size=(8,9)); labels=np.arange(32)%2; pca=PCA(4).fit(a); sc,clf,phi,logit,pr,err=probe(pca.transform(a),pca.transform(b),labels,np.arange(24),np.arange(24,32)); g,w,e=gene_phi(pca,sc,clf,a,b,logit)
+    rng=np.random.default_rng(9); a=rng.normal(size=(24,9)); b=rng.normal(size=(8,9)); labels=np.arange(32)%2; pca=PCA(4).fit(a); sc,clf,phi,logit,pr,err=probe(pca.transform(a),pca.transform(b),labels,np.arange(24),np.arange(24,32)); g,w,e,affine_error=gene_phi(pca,sc,clf,a,b,logit)
     # Enumerate the interventional coalition game for a small linear model.
     x=np.array([[1.,3.,-2.]]); bg=np.array([[0.,1.,2.],[2.,0.,1.]]); w=np.array([.5,-2.,1.]); ph,_=linear_shap(w,.2,bg,x); exact=np.zeros(3)
     for order in itertools.permutations(range(3)):
         prev=bg.copy()
         for j in order:
             before=(prev@w).mean(); prev[:,j]=x[0,j]; exact[j]+=((prev@w).mean()-before)/6
-    require(np.allclose(ph[0],exact),'Coalition SHAP test failed'); print('SYNTHETIC SHAP PASS',err,e)
+    require(np.allclose(ph[0],exact),'Coalition SHAP test failed'); print('SYNTHETIC SHAP PASS',err,e,affine_error)
 
 def main():
     old=load('10_aim2_invae.py'); base=load('06_aim2_pca.py'); sha=old.sha
@@ -75,7 +82,7 @@ def main():
     ref=json.loads((I/'SUMMARY.json').read_text()); require(ref['spec_sha256']==sha(B/'AIM2_INVAE_SPEC.md'),'Original spec mismatch')
     pp=pd.read_csv(I/'predictions_LOCAL.tsv',sep='\t'); donor=q['donor']; labels=q['labels']; genes=q['genes']; require(len(pp)==576 and len(genes)==23296 and len(labels)==32,'Original inputs mismatch')
     paths=[SCRIPT,SPEC,I/'SUMMARY.json',I/'predictions_LOCAL.tsv',I/'prepared_LOCAL.npz',P/'sampled_counts_LOCAL.npz',S/'SUMMARY.json',S/'design_LOCAL.npz',S/'manifest_LOCAL.json']
-    rows=[]; feats=[]; profiles={}; gs=[]; tops=[]; gerrs=[]; pmax=0.; probs={n:np.full((3,32),np.nan) for n in NAMES}
+    rows=[]; feats=[]; profiles={}; gs=[]; tops=[]; gerrs=[]; gexact=[]; pmax=0.; probs={n:np.full((3,32),np.nan) for n in NAMES}
     def record(task,name,key,phi,err,**extra):
         row,profile,imp=summary_row(task,name,key,phi,err); row.update(extra); rows.append(row); profiles.setdefault((task,name),[]).append(profile)
         feats.extend(dict(task=task,model=name,fold=key,latent_feature=j+1,mean_abs_shap=float(v)) for j,v in enumerate(imp))
@@ -96,7 +103,7 @@ def main():
                     pr0=pp[(pp.model==n)&(pp['repeat']==rep)&(pp.fold==f)].set_index('donor_id').loc[q['donor_ids'][te],'probability'].to_numpy(); pe=float(np.max(np.abs(pr-pr0))); require(pe<1e-6,'Original prediction mismatch '+n+' '+key+' '+str(pe)); pmax=max(pmax,pe); probs[n][rep-1,te]=pr
                     record('BRCA1',n,key,phi,err,heldout_donors=len(te))
                     if n=='PCA':
-                        ga=base.donor_means(aa,donor[a],tr); gb=base.donor_means(bb,donor[b],te); gp,w,ge=gene_phi(pca,sc,clf,ga,gb,logit); gerrs.append(ge); imp=np.abs(gp).mean(0); order=np.lexsort((genes[ix],-imp)); top=order[imp[order]>0][:20]; tops.append({str(genes[ix[j]]):int(np.sign(w[j])) for j in top})
+                        ga=np.vstack([aa[donor[a]==j].mean(axis=0,dtype=np.float64) for j in tr]); gb=np.vstack([bb[donor[b]==j].mean(axis=0,dtype=np.float64) for j in te]); gp,w,ge,gex=gene_phi(pca,sc,clf,ga,gb,logit); gerrs.append(ge); gexact.append(gex); print(f'PCA gene SHAP {key}: original_logit_error={ge:.3g}, affine_error={gex:.3g}',flush=True); imp=np.abs(gp).mean(0); order=np.lexsort((genes[ix],-imp)); top=order[imp[order]>0][:20]; tops.append({str(genes[ix[j]]):int(np.sign(w[j])) for j in top})
                         gs.extend(dict(gene=str(g),fold=key,mean_abs_shap=float(v),coefficient_sign=int(np.sign(c)),top20=int(j in top)) for j,(g,v,c) in enumerate(zip(genes[ix],imp,w)))
                 print('BRCA1 fold',key,'PASS',flush=True)
         # Study embeddings already exist; do not open raw data or refit representations.
@@ -125,7 +132,7 @@ def main():
     for a,b in itertools.combinations(tops,2):
         common=set(a)&set(b); j.append(len(common)/len(set(a)|set(b))); sign.extend(a[k]==b[k] for k in common)
     summary=pd.DataFrame(sm); OUT.mkdir(exist_ok=True); fr.to_csv(OUT/'fold_summary.tsv',sep='\t',index=False); pd.DataFrame(feats).to_csv(OUT/'latent_feature_fold.tsv',sep='\t',index=False); agg.to_csv(OUT/'pca_gene_stability.tsv',sep='\t',index=False); summary.to_csv(OUT/'model_summary.tsv',sep='\t',index=False)
-    old.dump(OUT/'input_hashes_LOCAL.json',{str(p.relative_to(ROOT)):sha(p) for p in paths}); old.dump(OUT/'SUMMARY.json',{'head':old.git('rev-parse','HEAD'),'spec_sha256':sha(SPEC),'carrier_folds':15,'study_folds':5,'max_original_probability_difference':pmax,'max_gene_additivity_error':max(gerrs),'gene_top20_mean_pairwise_jaccard':float(np.mean(j)),'gene_top20_shared_sign_agreement':float(np.mean(sign)) if sign else None,'gene_top20_shared_comparisons':len(sign),'models':json.loads(summary.to_json(orient='records')),'interpretation':'Exploratory exact interventional logit SHAP; sorted profiles are not factor identity; no biomarker claims; study probe is new donor-level linear classifier.'}); print(summary.to_string(index=False)); print('SHAP PASS',flush=True)
+    old.dump(OUT/'input_hashes_LOCAL.json',{str(p.relative_to(ROOT)):sha(p) for p in paths}); old.dump(OUT/'SUMMARY.json',{'head':old.git('rev-parse','HEAD'),'spec_sha256':sha(SPEC),'carrier_folds':15,'study_folds':5,'max_original_probability_difference':pmax,'max_gene_additivity_error':max(gerrs),'max_gene_affine_additivity_error':max(gexact),'gene_top20_mean_pairwise_jaccard':float(np.mean(j)),'gene_top20_shared_sign_agreement':float(np.mean(sign)) if sign else None,'gene_top20_shared_comparisons':len(sign),'models':json.loads(summary.to_json(orient='records')),'interpretation':'Exploratory exact interventional logit SHAP; sorted profiles are not factor identity; no biomarker claims; study probe is new donor-level linear classifier.'}); print(summary.to_string(index=False)); print('SHAP PASS',flush=True)
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser(); ap.add_argument('--smoke',action='store_true'); args=ap.parse_args(); smoke() if args.smoke else main()
