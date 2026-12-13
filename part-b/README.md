@@ -2,9 +2,10 @@
 
 Donor-level biological investigation in Reed (2024) and Nee (2023), followed by a methodological comparison of PCA, scVI and FinVAE/inVAE. Part A and the two research freezes remain unchanged.
 
-**Status:** original analyses complete, independent audit received, release hardening in progress. Not yet a versioned final release.
+**Status:** original analyses, exploratory extensions, post-audit calibration and independent follow-up review complete. Release-ready research portfolio; see Git tags for the versioned snapshot.
 
 - [Scientific report and aggregate results](report/README.md)
+- [Aim 1 results notebook](notebooks/01_biological_results.ipynb) and [Aim 2 results notebook](notebooks/02_representation_learning.ipynb): executed, aggregate-only walkthroughs; no raw-data refitting.
 - [Freeze 1 protocol](PROTOCOL.md) and [Freeze 2 outcome](FREEZE2.md): discovery inconclusive, no qualifying Reed signature, de novo replication not applicable.
 - [Audit response](AUDIT_RESPONSE.md): tracked release corrections and remaining items.
 - `AIM2_*.md`: implementation specifications; `scripts/`: numbered analyses; `envs/`: separate software environments.

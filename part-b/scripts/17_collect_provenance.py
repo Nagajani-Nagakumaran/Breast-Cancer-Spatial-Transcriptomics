@@ -4,19 +4,22 @@ import argparse, hashlib, json, subprocess, tempfile
 from pathlib import Path
 R=Path(__file__).resolve().parents[2]; L=R/'part-b/local'
 ENVS=['partb-audit','partb-edger','partb-aim2-pca','partb-aim2-scvi','partb-aim2-invae']
+def check(ok, message):
+    if not ok:
+        raise ValueError(message)
 def sha(p):
     h=hashlib.sha256()
     with p.open('rb') as f:
         for chunk in iter(lambda:f.read(8*1024*1024),b''):h.update(chunk)
     return h.hexdigest()
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--workbook',type=Path,required=True);ap.add_argument('--conda',default='/opt/anaconda3/bin/conda');args=ap.parse_args()
-    out=L/'17_provenance';assert not out.exists(),'Preserve previous provenance snapshot'
+    ap=argparse.ArgumentParser();ap.add_argument('--workbook',type=Path,required=True);ap.add_argument('--conda',default='conda');args=ap.parse_args()
+    out=L/'17_provenance';check(not out.exists(),'Preserve previous provenance snapshot')
     files={'Reed H5AD':R/'data/raw/Reed_2024/ihbca-v1-reed-2024-r1.h5ad','Nee H5AD':R/'data/raw/Nee_2023/ihbca-v1-nee-2023-r1.h5ad','Nee supplementary workbook':args.workbook,'HGNC snapshot':L/'reference/hgnc_complete_set.txt'}
     inputs={}
     for key,p in files.items():
-        print('Hashing '+key,flush=True); assert p.is_file(),key+' missing'; inputs[key]={'filename':p.name,'bytes':p.stat().st_size,'sha256':sha(p)}
-    assert inputs['Nee supplementary workbook']['sha256']=='3be5fe34066b52a5115cf8fe43babc71a3729ce42ccd3885e48f5d6353ab687f','Workbook differs from archived Table 1 source'
+        print('Hashing '+key,flush=True); check(p.is_file(),key+' missing'); inputs[key]={'filename':p.name,'bytes':p.stat().st_size,'sha256':sha(p)}
+    check(inputs['Nee supplementary workbook']['sha256']=='3be5fe34066b52a5115cf8fe43babc71a3729ce42ccd3885e48f5d6353ab687f','Workbook differs from archived Table 1 source')
     subprocess.run(['git','-C',str(R),'check-ignore','-q','part-b/local/17_provenance/SUMMARY.json'],check=True)
     with tempfile.TemporaryDirectory(dir=L) as tmp:
         p=Path(tmp);versions={}

@@ -1,7 +1,7 @@
 # BRCA1-associated breast fibroblast states across cohorts
 ## Part B — Completed research results (12 December 2026)
 
-**Status:** All applicable core analyses and two exploratory extensions completed. This report does not modify the frozen protocol or results.
+**Status:** All applicable core analyses, signature-exclusion and SHAP extensions, and post-audit calibration completed. Independent follow-up review found no outstanding scientific release blocker. This report does not modify the frozen protocol or results.
 
 ### Research questions and design
 
@@ -31,7 +31,7 @@ Internal validation: 3 repeats of stratified five-fold donor-held-out evaluation
 
 ![Signature preservation](figures/signature_preservation.png)
 
-Internal R² differed across representations, with overlapping fold ranges; PCA exceeded the alternatives in all matched internal folds, a descriptive comparison rather than a superiority test. Joint fitting lowered score R² for every representation. External genotype point estimates are exploratory: with 9 carriers and 10 noncarriers, the no-ties random-ranking null SD of a single AUROC is sqrt(20/(12×9×10)) ≈ 0.136. The ten estimates are correlated, so this is not a multiplicity-adjusted test or an estimated distribution of their maximum. The largest point estimates have conditional intervals including 0.5. The joint spurious estimate was 0.133 (conditional interval 0–0.333); its mechanism is unknown. Do not reverse predictions or select a model on the basis of Nee results.
+Internal R² differed across representations, with overlapping fold ranges; PCA exceeded the alternatives in all matched internal folds, a descriptive comparison rather than a superiority test. Joint fitting lowered score R² for every representation. External genotype point estimates are exploratory: with 9 carriers and 10 noncarriers, the no-ties random-ranking null SD of a single AUROC is sqrt(20/(12×9×10)) ≈ 0.136. The ten estimates are correlated, so this is not a multiplicity-adjusted test or an estimated distribution of their maximum. The largest point estimates have conditional intervals including 0.5. Below-chance internal AUROC (e.g. 0.446 for invariant inVAE) is compatible with sampling variability under the null in a small donor cohort; it is not evidence of systematic reverse discrimination. The joint spurious estimate was 0.133 (conditional interval 0–0.333); its mechanism is unknown. Do not reverse predictions or select a model on the basis of Nee results.
 
 The prespecified Reed covariate-only donor classifier (age band and sampled epithelial-fraction proportion) achieved mean AUROC 0.494 (conditional 95% interval 0.290–0.696). In Nee, the reconciled age band alone, with 5/9 carriers and 4/10 noncarriers aged at least 40, gives descriptive AUROC 0.578 when older age is scored higher. This is a metadata-only diagnostic, not a trained external model. See [covariate diagnostics](tables/covariate_diagnostics.tsv).
 
@@ -112,7 +112,7 @@ After the independent audit, a separately specified calibration (commit `529ea93
 
 ### Conclusion
 
-Under the fixed configurations, a fixed expression score remained predictable from latent neighbourhoods, but genotype discrimination remained uncertain and cross-study variation strongly persisted. No method was consistently superior across all tasks. This demonstrates the need to assess biological retention, domain shift and prediction separately, and not infer successful invariance from a single favourable metric.
+Under the fixed configurations, a fixed expression score remained predictable from latent neighbourhoods, but genotype discrimination remained uncertain and cross-study variation strongly persisted. No method was consistently superior across all tasks. This illustrates the need to assess biological retention, domain shift and prediction separately, and not infer successful invariance from a single favourable metric.
 
 ### Reproducibility
 
@@ -123,7 +123,7 @@ Under the fixed configurations, a fixed expression score remained predictable fr
 - SHAP numerical amendment and run: `fb75335a7a3bb3e950ebb89c08bbe2f42627163e`
 - inVAE source revision: `6264e24701f9921bdb9830358aff801770f82ea1`
 - Source result hashes are in [source_checksums.tsv](source_checksums.tsv). Numeric tables in [tables/](tables/) are aggregate outputs only. The full local run artifacts are not included.
-- The analysis specifications, environment definitions and scripts 00–14 document the original workflow. Eligibility regeneration has passed semantic comparison on actual metadata; source hashes and sanitized environment records are in [DATA.md](../DATA.md). See [REPRODUCE.md](../REPRODUCE.md) for release execution and limits, and [AUDIT_RESPONSE.md](../AUDIT_RESPONSE.md) for the independent audit response. A full fresh rerun remains unverified. The original Part A release is unchanged.
+- The analysis specifications, environment definitions and scripts 00–14 document the original workflow; scripts 15–19 document calibration and release checks. [Aim 1](../notebooks/01_biological_results.ipynb) and [Aim 2](../notebooks/02_representation_learning.ipynb) notebooks independently summarize the committed aggregate tables, without refitting models. Eligibility regeneration has passed semantic comparison on actual metadata; source hashes and sanitized environment records are in [DATA.md](../DATA.md). See [REPRODUCE.md](../REPRODUCE.md) for release execution and limits, and [AUDIT_RESPONSE.md](../AUDIT_RESPONSE.md) for the independent audit response. A full fresh rerun remains unverified. The original Part A release is unchanged.
 - Report verification: aggregate results and fold averages were checked against supplied result archives; no independent refitting or access to individual donor predictions was performed for this report. SHAP probability reproduction is reported from the local script checks. Gene top-set pairwise overlaps cannot be independently reconstructed from the aggregate gene export.
 
 ### Source references
