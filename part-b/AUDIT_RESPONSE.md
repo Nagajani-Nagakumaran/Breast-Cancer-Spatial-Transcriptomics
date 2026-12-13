@@ -7,9 +7,9 @@ Audit reference: independent review of commit 3d0d2a5, 12 December 2026. No crit
 | M2 | Weak identifiability and limited binary covariate support explained; no causal partition claimed. |
 | M3 | Revised study figure labels and explicit conditioning caveat. |
 | M4 | Gene symbols matched against original aggregate DE table; plausible stress/processing confounding discussed without asserting mechanism. |
-| M5 | Narrowed score-prediction wording; separate prospective global-expression calibration (script 15), pending execution. |
+| M5 | Narrowed score-prediction wording; separate post-audit global-expression calibration (script 15) completed: QC baseline R² 0.217, constant −0.029; comparison published. |
 | M6 | Single-estimate random-ranking null spread reported; no claim about the distribution of the correlated maximum. |
-| M7 | Pending eligibility regeneration and verified source/environment provenance. |
+| M7 | Metadata-only builder and local input/environment inventory added; real-data semantic comparison and hashes pending. Historical discrepancy prose is not reproduced verbatim. |
 | M8 | Pending release-safe branch gate review; original code not altered in this stage. |
 | m1 | Part B overview updated. |
 | m2–m3 | Report JSON precision restored from original TSV; sorted profile TV defined. |

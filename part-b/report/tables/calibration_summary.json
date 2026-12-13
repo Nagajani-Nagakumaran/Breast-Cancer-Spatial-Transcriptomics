@@ -1,0 +1,10 @@
+{
+  "head": "529ea938f6b66cfb5335e36dc83de70da82dbf5f",
+  "spec_sha256": "18a43bbec074862c0734f0fe114b3d5f86cfc9bbd8364c3a199d8ee19e2cc6a6",
+  "folds": 15,
+  "donors": 32,
+  "cells": 15553,
+  "qc_knn_mean_r2": 0.21742929203717037,
+  "constant_mean_r2": -0.029133073034635585,
+  "nee_expression_accessed": false
+}
