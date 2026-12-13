@@ -25,7 +25,6 @@ def dump(p,v):
 def save(p,**kw):
     t=p.with_suffix('.tmp.npz'); np.savez_compressed(t,**kw); t.replace(p)
 def gate():
-    require(git('branch','--show-current').decode().strip()=='part-b-development','Wrong branch')
     for tag,c in [('part-b-freeze-1','449b1e147dc816db96d91a8aaf53a4adde945a86'),('part-b-freeze-2','e5d7ad96f83227e1daf25f168c025f55148b2edb')]:
         require(git('rev-parse',tag+'^{commit}').decode().strip()==c,'Freeze mismatch'); subprocess.run(['git','-C',str(ROOT),'merge-base','--is-ancestor',c,'HEAD'],check=True)
     require(git('show','part-b-freeze-1:part-b/PROTOCOL.md')==(B/'PROTOCOL.md').read_bytes(),'Protocol changed')

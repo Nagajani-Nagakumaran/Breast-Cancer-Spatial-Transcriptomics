@@ -9,15 +9,17 @@ Audit reference: independent review of commit 3d0d2a5, 12 December 2026. No crit
 | M4 | Gene symbols matched against original aggregate DE table; plausible stress/processing confounding discussed without asserting mechanism. |
 | M5 | Narrowed score-prediction wording; separate post-audit global-expression calibration (script 15) completed: QC baseline R² 0.217, constant −0.029; comparison published. |
 | M6 | Single-estimate random-ranking null spread reported; no claim about the distribution of the correlated maximum. |
-| M7 | Metadata-only builder and local input/environment inventory added; real-data semantic comparison and hashes pending. Historical discrepancy prose is not reproduced verbatim. |
-| M8 | Pending release-safe branch gate review; original code not altered in this stage. |
+| M7 | Metadata-only builder verified against actual H5AD metadata and original local tables (17/28 fields); source hashes and sanitized current/original environment versions published. Historical discrepancy prose and CSV bytes differ; exact historical HGNC date and full clean rerun unavailable. |
+| M8 | Release guard patch removes branch-name restrictions and pins both freezes for early stages; protocol, committed-file, no-overwrite and input-hash checks retained. Fresh-run validation pending; original historical commits remain available. |
 | m1 | Part B overview updated. |
 | m2–m3 | Report JSON precision restored from original TSV; sorted profile TV defined. |
 | m4 | Exact author top-50 membership/ranking remains unverified; reconstruction caveat retained. |
-| m5 | Revised study figure generator added; other figure/table regeneration pending. |
+| m5 | All five figures can be regenerated from committed aggregate tables using script 18; equivalent visualisations, not pixel-identical historical PNGs. Script 19 verifies 30 historical source hashes and regenerates 16 direct and 2 derived aggregate tables; JSON/narrative assembly is not automated. See REPRODUCE.md. |
 | m6 | Aggregate primary DE results exported, no individual data. |
-| m7 | Root README/discoverability deferred to release. |
-| m8 | Training histories pending local review; inVAE embeddings alone do not contain loss trajectories. |
+| m7 | Root README/discoverability deferred to final release; historical Part A tag remains untouched. |
+| m8 | Original scVI fold-level ELBO endpoints published; full scVI curves remain local and internal inVAE loss curves not exported. Fixed 40 epochs are not convergence evidence. |
 | m9–m12 | Approximate design MDE, age range, AUROC pooling and below-chance uncertainty clarified. |
 
 Optional extensions O1–O6 deferred; no new deep learning training planned. The original aggregate outputs, except report-export precision restoration, are unchanged. The audit's verification was limited by unavailable local inputs and checkpoints.
+
+Release patch reconciliation: the first Stage 3 installation stopped at its pre-patch checksum gate. The committed scripts exported from `09df0729b3d1cc4c0be8b1e41611bd4878557a4f` matched ten of eleven original pre-patch hashes. The remaining script (`02_reed_edger.R`) contained the earlier plotting-only `limma::decideTests` correction. The corrected package retains that line and updates only the pre/post hashes for the exact committed script; the branch-guard patch itself is unchanged.

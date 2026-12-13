@@ -3,7 +3,9 @@
 options(stringsAsFactors=FALSE,warn=1)
 check <- function(x,m) if(!isTRUE(x)) stop(m,call.=FALSE)
 git <- function(...) {x<-system2('git',c(...),stdout=TRUE,stderr=TRUE);check(is.null(attr(x,'status')),paste(x,collapse=' '));x}
-check(identical(git('branch','--show-current'),'part-b-development'),'Wrong branch')
+f1 <- git('rev-parse','part-b-freeze-1^{commit}')
+check(identical(f1,'449b1e147dc816db96d91a8aaf53a4adde945a86'),'Wrong Freeze 1')
+check(system2('git',c('merge-base','--is-ancestor',f1,'HEAD'))==0,'Freeze 1 not ancestor')
 f2<-git('rev-parse','part-b-freeze-2^{commit}');check(identical(f2,'e5d7ad96f83227e1daf25f168c025f55148b2edb'),'Wrong Freeze 2')
 check(system2('git',c('merge-base','--is-ancestor',f2,'HEAD'))==0,'Freeze 2 not ancestor')
 check(identical(git('hash-object','part-b/PROTOCOL.md'),git('rev-parse','part-b-freeze-1:part-b/PROTOCOL.md')),'Protocol changed')

@@ -71,7 +71,6 @@ def smoke():
 
 def main():
     old=load('10_aim2_invae.py'); base=load('06_aim2_pca.py'); sha=old.sha
-    require(old.git('branch','--show-current')=='part-b-development','Wrong branch')
     for tag,c in [('part-b-freeze-1','449b1e147dc816db96d91a8aaf53a4adde945a86'),('part-b-freeze-2','e5d7ad96f83227e1daf25f168c025f55148b2edb')]:
         require(old.git('rev-parse',tag+'^{commit}')==c,'Freeze mismatch'); subprocess.run(['git','-C',str(ROOT),'merge-base','--is-ancestor',c,'HEAD'],check=True)
     require(subprocess.check_output(['git','-C',str(ROOT),'show','part-b-freeze-1:part-b/PROTOCOL.md'])==(B/'PROTOCOL.md').read_bytes(),'Protocol changed')

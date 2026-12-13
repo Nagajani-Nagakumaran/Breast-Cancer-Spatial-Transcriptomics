@@ -1,6 +1,6 @@
 # Input provenance and local regeneration
 
-Use the [iHBCA v1 source datasets](https://data.humancellatlas.org/hca-bio-networks/breast/atlases/breast-v1-0/source-datasets), not the integrated atlas expression matrix. The analysis uses the study-specific `r1` AnnData files below. Local checksums are collected by `scripts/17_collect_provenance.py`; publication is pending review. A hash computed after analysis identifies the current local file, not an independently authenticated original download.
+Use the [iHBCA v1 source datasets](https://data.humancellatlas.org/hca-bio-networks/breast/atlases/breast-v1-0/source-datasets), not the integrated atlas expression matrix. The analysis uses the study-specific `r1` AnnData files below. Local checksums are collected by `scripts/17_collect_provenance.py` and are published in [provenance/input_checksums.json](provenance/input_checksums.json). A hash computed after analysis identifies the current local file, not an independently authenticated original download.
 
 | Source | Local location | Expected atlas dimensions |
 |---|---|---|
@@ -9,7 +9,7 @@ Use the [iHBCA v1 source datasets](https://data.humancellatlas.org/hca-bio-netwo
 | Nee supplementary tables ([PMC10655552](https://pmc.ncbi.nlm.nih.gov/articles/PMC10655552/)) | `NIHMS1930037-supplement-Supplementary_Tables.xlsx` (user-supplied location) | Table 1: 22 sequenced donors; Table 6: reconstructed signature |
 | HGNC complete set ([downloads](https://www.genenames.org/download/)) | `part-b/local/reference/hgnc_complete_set.txt` | original snapshot; download date unverified |
 
-Archived workbook SHA-256: `3be5fe34066b52a5115cf8fe43babc71a3729ce42ccd3885e48f5d6353ab687f`. Do not replace inputs merely to obtain a newer version. All raw data, regenerated donor tables, and explicit environment exports stay local and ignored by Git.
+Archived workbook SHA-256: `3be5fe34066b52a5115cf8fe43babc71a3729ce42ccd3885e48f5d6353ab687f`. Do not replace inputs merely to obtain a newer version. All raw data, regenerated donor tables, and unredacted explicit environment exports stay local and ignored by Git.
 
 ## Eligibility regeneration
 
@@ -19,4 +19,12 @@ Run `scripts/00b_build_eligibility.py --workbook /path/to/workbook` in the origi
 
 Run `scripts/17_collect_provenance.py --workbook /path/to/workbook`. The package inventories describe the **current** environments; original run versions must be checked against historical manifests. Full conda explicit and pip freeze files remain local pending redaction; only sanitized package inventories and file hashes are intended for review. Never commit raw clinical data or absolute local paths.
 
-Branch-gate remediation and complete figure-generation scripts remain pending. Neither frozen protocol is modified.
+## Verification and release execution
+
+The [eligibility verification](provenance/eligibility_verification.json) confirms 55 Reed / 22 Nee donors, 32 / 19 primary donors, and equality of all 17 Reed and 28 Nee analytical fields checked, with no expression arrays accessed. Original and regenerated hashes differ; the original tables have been retained. The workbook hash also matches the archived copy. The raw-file hashes were measured locally after analysis and are not independently authenticated historical download hashes. HGNC download date remains unknown; the exact snapshot is needed for exact reproduction. If it cannot be obtained, document a reference-version difference rather than silently substitute.
+
+[Current environment inventories](provenance/environment_inventory.json) contain only package names, versions and builds. [Original core-run versions](provenance/original_run_versions.json) separately record historical versions and the redacted inVAE pip freeze. The public snapshots are not complete cross-platform lockfiles. The full explicit conda URLs and raw pip freeze remain local because they may contain paths or credentials.
+
+Release code accepts any Git branch or detached HEAD provided the exact two freeze commits are ancestors, frozen protocol and applicable committed-file checks pass, and output paths are ignored. Fetch tags and preserve history (no squash merge). **Fresh reproduction must use a separate checkout with fresh local outputs/manifests.** Existing manifests hash script contents and sometimes exact input CSV bytes; do not resume historical runs after changing the guards, or rewrite historical hashes to bypass them. Use the original recorded run commits with the original local inputs for historical verification. New semantic-equivalent eligibility inputs may produce different manifest hashes. No numerical equivalence from a complete fresh rerun has been established.
+
+Neither frozen protocol is modified. See [REPRODUCE.md](REPRODUCE.md) for execution order and figure regeneration.

@@ -51,7 +51,6 @@ def versions():
     return {'python':sys.version.split()[0], **{k:im.version(k) for k in ['scvi-tools','torch','anndata','scanpy','lightning','numpy','pandas','scipy','h5py','scikit-learn']}}
 
 def gate():
-    require(git('branch','--show-current').decode().strip()=='part-b-development','Wrong branch')
     for tag,commit in [('part-b-freeze-1','449b1e147dc816db96d91a8aaf53a4adde945a86'),('part-b-freeze-2','e5d7ad96f83227e1daf25f168c025f55148b2edb')]:
         require(git('rev-parse',tag+'^{commit}').decode().strip()==commit,'Freeze mismatch')
         require(subprocess.run(['git','-C',str(ROOT),'merge-base','--is-ancestor',commit,'HEAD']).returncode==0,'Freeze is not ancestor')

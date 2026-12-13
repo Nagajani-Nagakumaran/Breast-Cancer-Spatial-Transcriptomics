@@ -1,0 +1,28 @@
+{
+  "tables": {
+    "reed_donor_eligibility_LOCAL.csv": {
+      "donors": 55,
+      "primary": 32,
+      "regenerated_sha256": "78aa208415c626680eac9becebb024ec460b15c2c5e6042a4ecfdf3e3365b4bf",
+      "original_present": true,
+      "comparison_excludes": [],
+      "fields_verified": 17,
+      "original_sha256": "961bfe2c277749e99f268d2cd88222f7703c991af8dc89125b3c9c0272cab411",
+      "byte_identical": false
+    },
+    "nee_donor_reconciliation_LOCAL.csv": {
+      "donors": 22,
+      "primary": 19,
+      "regenerated_sha256": "d09cf89caba60ba19427cc0c3084dd57193a687b77761921c0f7fa7839ff3484",
+      "original_present": true,
+      "comparison_excludes": [
+        "discrepancies"
+      ],
+      "fields_verified": 28,
+      "original_sha256": "de59b75f3c110e6b9a8f14cb8a97cf23ce07bd535ca1d17240a610d2683e95b8",
+      "byte_identical": false
+    }
+  },
+  "expression_arrays_read": false,
+  "notes": "Historical manual Nee discrepancy prose is not regenerated verbatim; all other fields compared, including flags and counts. Original inputs retained."
+}

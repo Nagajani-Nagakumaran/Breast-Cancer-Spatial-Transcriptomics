@@ -32,8 +32,11 @@ def require(ok, message):
 def check_freeze():
     def git(*args):
         return subprocess.check_output(['git', '-C', str(ROOT), *args])
-    require(git('branch','--show-current').decode().strip() == 'part-b-development', 'Wrong branch')
     tag = git('rev-parse','part-b-freeze-1^{commit}').decode().strip()
+    require(tag == '449b1e147dc816db96d91a8aaf53a4adde945a86', 'Unexpected Freeze 1 commit')
+    f2 = git('rev-parse','part-b-freeze-2^{commit}').decode().strip()
+    require(f2 == 'e5d7ad96f83227e1daf25f168c025f55148b2edb', 'Unexpected Freeze 2 commit')
+    require(subprocess.run(['git','-C',str(ROOT),'merge-base','--is-ancestor',f2,'HEAD']).returncode == 0, 'Freeze 2 is not an ancestor of HEAD')
     require(subprocess.run(['git','-C',str(ROOT),'merge-base','--is-ancestor',tag,'HEAD']).returncode == 0, 'Freeze 1 is not an ancestor of HEAD')
     require(git('show', 'part-b-freeze-1:part-b/PROTOCOL.md') == (ROOT/'part-b/PROTOCOL.md').read_bytes(), 'Protocol differs from frozen tag')
     return tag

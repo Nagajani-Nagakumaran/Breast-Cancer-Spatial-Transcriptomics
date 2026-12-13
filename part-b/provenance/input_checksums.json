@@ -1,0 +1,34 @@
+{
+  "inputs": {
+    "Reed H5AD": {
+      "filename": "ihbca-v1-reed-2024-r1.h5ad",
+      "bytes": 8475957454,
+      "sha256": "ed0968bcdea91b93f69c0a474d19e3d2d295c944148a45b4e8b46c9e81e097e3"
+    },
+    "Nee H5AD": {
+      "filename": "ihbca-v1-nee-2023-r1.h5ad",
+      "bytes": 2018053636,
+      "sha256": "f44f7c404844d5a79ad32da1cc27c9b6b41a4f869c71ef82985f5c229884dc2d"
+    },
+    "Nee supplementary workbook": {
+      "filename": "NIHMS1930037-supplement-Supplementary_Tables.xlsx",
+      "bytes": 7126628,
+      "sha256": "3be5fe34066b52a5115cf8fe43babc71a3729ce42ccd3885e48f5d6353ab687f"
+    },
+    "HGNC snapshot": {
+      "filename": "hgnc_complete_set.txt",
+      "bytes": 17074053,
+      "sha256": "806c55f9a3527fe220c9d99846677181534529f1231c76e97c015eaa51b96eed"
+    }
+  },
+  "environment_snapshot": "Current installed environments at audit follow-up; not proof of versions at original training time. Compare against original run manifests.",
+  "environment_names": [
+    "partb-audit",
+    "partb-edger",
+    "partb-aim2-pca",
+    "partb-aim2-scvi",
+    "partb-aim2-invae"
+  ],
+  "hgnc_download_date": null,
+  "note": "HGNC original download date not established; filesystem modification time is not a verified download date."
+}

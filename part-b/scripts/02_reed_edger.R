@@ -12,10 +12,12 @@ git <- function(...) {
 }
 read_tsv <- function(path, ...) read.delim(path, check.names = FALSE, quote = '', comment.char = '', ...)
 write_tsv <- function(x, path) write.table(x, path, sep = '\t', row.names = FALSE, quote = TRUE, na = '')
-check(identical(git('branch', '--show-current'), 'part-b-development'), 'Wrong branch')
 tag <- git('rev-parse', 'part-b-freeze-1^{commit}')
 check(identical(tag, '449b1e147dc816db96d91a8aaf53a4adde945a86'), 'Unexpected Freeze 1 commit')
 check(system2('git', c('merge-base','--is-ancestor',tag,'HEAD')) == 0L, 'Freeze 1 is not ancestor of HEAD')
+f2 <- git('rev-parse','part-b-freeze-2^{commit}')
+check(identical(f2, 'e5d7ad96f83227e1daf25f168c025f55148b2edb'), 'Unexpected Freeze 2 commit')
+check(system2('git', c('merge-base','--is-ancestor',f2,'HEAD')) == 0L, 'Freeze 2 is not ancestor of HEAD')
 check(identical(git('hash-object','part-b/PROTOCOL.md'), git('rev-parse','part-b-freeze-1:part-b/PROTOCOL.md')), 'Protocol differs from Freeze 1')
 check(system2('git', c('check-ignore','-q','part-b/local/02_reed_primary_de/SUMMARY.txt')) == 0L, 'Output location is not ignored by Git')
 suppressPackageStartupMessages(library(edgeR))
