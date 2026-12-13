@@ -1,83 +1,59 @@
-# Spatial and single-cell transcriptomics in breast cancer
+# Spatial and Single-Cell Transcriptomics in Breast Cancer
 
-**Nagajani Nagakumaran** · Independent computational biology research
+**Nagajani Nagakumaran** | Independent computational biology research
 
-Investigation of transcriptional heterogeneity in breast cancer and BRCA1-associated cancer predisposition, combining spatial transcriptomics, statistical genomics and machine learning. Part A examines a tumour section; Part B examines non-malignant breast tissue from independent single-cell cohorts.
+This project investigates transcriptional heterogeneity in breast cancer and BRCA1-associated cancer predisposition, combining spatial transcriptomics, statistical genomics, deep generative models and interpretable machine learning.
 
-**[Rendered research portfolio](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/)** · [Part A reports](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/#part-a) · [Part B reports](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/#part-b)
+[Rendered research reports](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/)
 
-| | Part A — Spatial transcriptomics | Part B — Single-cell transcriptomics |
-|---|---|---|
-| Research focus | Breast tumour microenvironment | BRCA1-associated fibroblast expression and cross-cohort representation learning |
-| Dataset | 4,898 Visium spots; one tumour section | 157,038 eligible fibroblasts; 51 donors; two cohorts |
-| Analysis | SCTransform, clustering, programme scoring, Moran's I | Pseudobulk edgeR, PCA, scVI, inVAE, analytical SHAP |
-| Project | [Overview](part-a/README.md) · [Notebooks](part-a/notebooks/) | [Overview](part-b/README.md) · [Notebooks](part-b/notebooks/) |
+## Part A — Spatial Organisation of the Breast Tumour Microenvironment
 
-## Part A — Spatial organisation of the breast tumour microenvironment
+**4,898 tissue spots · 36,601 gene features · 13 spatial clusters**
 
-### Research objective and data
+Analysed a human invasive ductal carcinoma section using [10x Genomics Visium](https://www.10xgenomics.com/datasets/human-breast-cancer-visium-fresh-frozen-whole-transcriptome-1-standard) to characterise regional transcriptional heterogeneity and assess how analytical choices influence spatial interpretation.
 
-Characterise regional transcriptional organisation in an invasive ductal carcinoma section profiled with [10x Genomics Visium](https://www.10xgenomics.com/datasets/human-breast-cancer-visium-fresh-frozen-whole-transcriptome-1-standard). The analysis spans 4,898 spots and 36,601 gene features.
+**Methods:** Spot-level quality control, SCTransform, PCA, Louvain clustering, marker analysis, molecular programme scoring, Moran's I and sensitivity analyses.
 
-### Methods
+### Key findings
 
-Spatial quality control, explicit SCTransform estimation (`nb_offset`), PCA, Louvain clustering, cluster-associated markers, molecular programme scoring and Moran's I under two spatial weightings. Alternative QC, normalisation, estimator and clustering settings were evaluated.
+- Identified 13 transcriptional clusters and five descriptively enriched molecular programmes, including myeloid-associated, fibroblast/ECM, matrix remodelling, hypoxia-associated and secretory-associated expression.
+- Detected positive spatial autocorrelation in all 1,000 screened genes under two spatial weightings (BH-adjusted p < 0.05; rank correlation ρ = 0.982).
+- Investigated depth-dependent differences between raw and SCT-corrected gene detection and assessed clustering sensitivity to QC filtering (adjusted Rand index 0.932–0.939), normalisation and estimator choice.
 
-### Selected findings
-
-- Identified 13 transcriptional clusters and five descriptively enriched molecular programmes, including myeloid, fibroblast/ECM and hypoxia-associated expression.
-- All 1,000 screened genes showed positive spatial autocorrelation (BH-adjusted p < 0.05) under both weightings; gene rankings agreed closely (Spearman ρ = 0.982).
-- Mapped 578 QC-flagged spots and examined depth-dependent raw versus model-corrected gene detection. Alternative QC filters yielded partition agreement of ARI 0.932–0.939, while complementary analyses identified cluster-specific sensitivity. Clusters describe mixed spots, not cell types.
-
-| Spatial clustering | Molecular programme scores |
+| Spatial clustering | Molecular programmes |
 |---|---|
-| ![Spatial clusters and UMAP](part-a/figures/main/figure_02_spatial_clusters.png) | ![Spatial programmes](part-a/figures/main/figure_04_spatial_programmes.png) |
+| ![Spatial clusters and UMAP](part-a/figures/main/figure_02_spatial_clusters.png) | ![Molecular programme scores](part-a/figures/main/figure_04_spatial_programmes.png) |
 
-**Research outputs:** [Project overview](part-a/README.md) · [Six rendered reports](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/#part-a) · [Quarto notebooks](part-a/notebooks/) · [All 20 figures](part-a/figures/) · [Numerical results](part-a/results/) · [Release](https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/releases/tag/part-a-v1.0)
+Findings describe mixed-spot expression patterns within a single tumour section, not individual cell identities or population-level effects.
 
-**Technical stack:** R, Seurat, sctransform, glmGamPoi, ape, Quarto and renv.
+**Tools:** R, Seurat, sctransform, glmGamPoi, ape, Quarto.
 
-## Part B — BRCA1-associated fibroblast states and cross-cohort representation learning
+[Full analysis](part-a/README.md) · [Rendered reports](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/#part-a) · [Notebooks](part-a/notebooks/) · [Figures](part-a/figures/) · [Results](part-a/results/) · [R code](part-a/R/)
 
-### Research objective and data
+## Part B — BRCA1-Associated Fibroblast States and Cross-Cohort Representation Learning
 
-Investigate fibroblast expression in the context of BRCA1-associated predisposition and evaluate latent representations across Reed (2024) and Nee (2023) from the [integrated Human Breast Cell Atlas](https://data.humancellatlas.org/hca-bio-networks/breast/atlases/breast-v1-0/source-datasets). The study includes 157,038 eligible fibroblasts from 51 donors; representation learning used 24,928 sampled cells.
+**157,038 fibroblasts · 51 donors · 2 independent cohorts**
 
-### Methods
+Investigated BRCA1-associated transcriptional variation in non-malignant breast fibroblasts from the [integrated Human Breast Cell Atlas](https://data.humancellatlas.org/hca-bio-networks/breast/atlases/breast-v1-0/source-datasets), comparing linear and deep generative representations using donor-held-out validation and cross-cohort transfer.
 
-Age-adjusted pseudobulk edgeR, reconstructed external pre-CAF expression scoring, PCA, scVI and inVAE, repeated donor-held-out validation, external transfer, gene exclusion, QC calibration and exact analytical SHAP.
+**Methods:** Age-adjusted donor-level pseudobulk edgeR, external pre-CAF expression scoring, PCA, scVI, inVAE, signature-gene exclusion, QC calibration and exact analytical SHAP.
 
-### Selected findings
+### Key findings
 
-- Tested 14,953 genes at donor level; no gene met the fixed discovery threshold (FDR < 0.10). An external pre-CAF expression score provided a defined target for the computational analysis without relaxing the discovery criterion.
-- PCA achieved mean donor-balanced R² = 0.699 versus 0.217 for the QC baseline, retaining 0.667 after exclusion of all 100 reference genes. Four representations exceeded the QC baseline in all 15 matched folds.
-- Full inVAE achieved R² = 0.439 in the Reed-to-Nee missing-fraction transfer probe. Study prediction and gene-level SHAP examined cohort-associated variation; HSPA1A, HSPA1B and JUN appeared among the top 20 PCA classifier features in all 15 folds, motivating assessment of potential processing confounding rather than a biomarker claim.
+- Tested 14,953 genes in the Reed cohort; none met the prespecified FDR < 0.10 threshold. A reconstructed external pre-CAF signature provided a fixed expression target for the representation-learning analysis.
+- Compared models on 15,553 sampled Reed cells: PCA achieved donor-balanced mean R² = 0.699, scVI 0.654 and full inVAE 0.665, against 0.217 for a QC-only baseline. PCA retained R² = 0.667 after excluding all 100 reference genes from the model inputs.
+- In Reed-to-Nee transfer, full inVAE achieved R² = 0.439 with missing fraction metadata; study identity remained predictable in the study-conditioned invariant representation (balanced accuracy 0.944 in the separate study-prediction analysis). HSPA1A, HSPA1B and JUN ranked among the top 20 PCA classifier SHAP features in all 15 internal folds, motivating investigation of stress-related confounding.
 
-| Expression-score predictability | Reference-gene exclusion |
+| Expression-score predictability | Signature-gene exclusion |
 |---|---|
-| ![Representation-learning results](part-b/report/figures/signature_preservation.png) | ![Signature exclusion](part-b/report/figures/signature_exclusion.png) |
+| ![Representation learning comparison](part-b/report/figures/signature_preservation.png) | ![Reference-gene exclusion](part-b/report/figures/signature_exclusion.png) |
 
-**Research outputs:** [Project overview](part-b/README.md) · [Biological report](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/part-b/01_biological_results.html) · [Computational report](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/part-b/02_representation_learning.html) · [Jupyter notebooks](part-b/notebooks/) · [All five figures](part-b/report/figures/) · [Numerical results](part-b/report/tables/) · [Release](https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/releases/tag/part-b-v1.0)
+Expression-score predictability did not establish reliable genotype discrimination, validated biomarkers or causal invariance.
 
-**Technical stack:** Python, R, AnnData, edgeR, scikit-learn, PyTorch, scVI, inVAE and analytical SHAP.
+**Tools:** Python, R, AnnData, scikit-learn, edgeR, PyTorch, scVI, inVAE.
 
-## Repository structure
+[Full analysis](part-b/README.md) · [Rendered reports](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/#part-b) · [Notebooks](part-b/notebooks/) · [Figures](part-b/report/figures/) · [Results](part-b/report/tables/) · [Python and R code](part-b/scripts/)
 
-```text
-part-a/          Spatial analysis, notebooks, figures and results
-part-b/          Single-cell analysis, notebooks, figures and results
-publication/     Research website and publication validation
-renv/            R environment activation
-styles/          Quarto report stylesheet
-```
+---
 
-Research records: [Part A release methods](REPRODUCIBILITY.md) · [Part B protocol](part-b/PROTOCOL.md) · [Part B technical results](part-b/report/DETAILED_RESULTS.md). Original datasets and local model outputs are not tracked.
-
-## Selected references
-
-- Ståhl et al. *Science* (2016). [Spatial transcriptomics](https://doi.org/10.1126/science.aaf2403).
-- Hafemeister and Satija. *Genome Biology* (2019). [SCTransform](https://doi.org/10.1186/s13059-019-1874-1).
-- Reed et al. *Nature Genetics* (2024). [Adult human breast atlas](https://doi.org/10.1038/s41588-024-01688-9).
-- Nee et al. *Nature Genetics* (2023). [Preneoplastic stromal cells](https://doi.org/10.1038/s41588-023-01298-x).
-
-Gene sets: MSigDB Hallmark collection, release 2025.1.Hs, CC BY 4.0.
+[Part A reproducibility](REPRODUCIBILITY.md) · [Part B protocol](part-b/PROTOCOL.md) · [Part B detailed results](part-b/report/DETAILED_RESULTS.md) · [Research releases](https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/releases)
