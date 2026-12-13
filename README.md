@@ -145,3 +145,9 @@ Raw data (`data/raw/`), processed objects (`data/processed/`) and rendered repor
 - Nee K, et al. Preneoplastic stromal cells promote BRCA1-mediated breast tumorigenesis. *Nat Genet* 55, 595–606 (2023). https://doi.org/10.1038/s41588-023-01298-x
 
 Gene sets: MSigDB Hallmark collection, release 2025.1.Hs, © Broad Institute, Inc., Massachusetts Institute of Technology and Regents of the University of California, CC BY 4.0.
+
+## Part B — BRCA1-associated breast fibroblast states
+
+A donor-level biological investigation and cross-cohort comparison of PCA, scVI and inVAE, including SHAP interpretability, sensitivity analyses and an independent scientific audit.
+
+[Explore Part B](part-b/README.md) | [Scientific report](part-b/report/README.md)
