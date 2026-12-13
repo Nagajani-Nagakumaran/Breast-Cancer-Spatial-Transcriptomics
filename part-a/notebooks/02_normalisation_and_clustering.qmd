@@ -10,8 +10,8 @@ SCTransform normalisation, principal component analysis (PCA) and graph-based cl
 ```{r}
 #| label: setup
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-source(file.path(project_root, "visium_spatial", "R", "setup.R"))
-source(file.path(project_root, "visium_spatial", "R", "report.R"))
+source(file.path(project_root, "part-a", "R", "setup.R"))
+source(file.path(project_root, "part-a", "R", "report.R"))
 
 input <- file.path(paths$processed, "01_visium_qc.rds")
 stopifnot(file.exists(input))
@@ -435,7 +435,7 @@ report_table(data.frame(Argument = argument_labels[sct_arguments$argument],
              align = c("l", "l"))
 ```
 
-The original Windows analysis (`legacy/visium_v1/scripts/02_normalisation_clustering.R`) saved its clustered object to `data/processed/breast_visium_clustered.rds`. Where that file is present, its cluster labels are compared with the current labels by barcode.
+The original Windows analysis (`part-a/archive/visium_v1/scripts/02_normalisation_clustering.R`) saved its clustered object to `data/processed/breast_visium_clustered.rds`. Where that file is present, its cluster labels are compared with the current labels by barcode.
 
 ```{r}
 #| label: appendix-baseline

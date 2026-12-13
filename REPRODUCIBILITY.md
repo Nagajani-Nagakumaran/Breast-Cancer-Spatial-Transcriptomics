@@ -1,5 +1,7 @@
 # Reproducing Part A
 
+> Historical release guide: these commands use the original directory layout at `part-a-v1.0`, not the reorganised `main` branch. The current research overview is in [Part A](part-a/README.md).
+
 This document describes how to reproduce the Part A spatial transcriptomic analysis from raw data and how the results were validated. It covers two separate activities:
 
 1. **Reproducing the analysis.** Anyone can download the public data, restore the locked R environment, render the six notebooks and compare the regenerated tables and figures with those tracked in this repository.

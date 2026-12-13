@@ -1,10 +1,10 @@
-# Check that the shared helpers in visium_spatial/R/setup.R reproduce the outputs of the
+# Check that the shared helpers in part-a/R/setup.R reproduce the outputs of the
 # current (checkpoint) notebooks before any notebook is migrated to them.
 #
-# Run from the project root:  Rscript visium_spatial/validation/setup_helper_check.R
+# Run from the project root:  Rscript part-a/validation/setup_helper_check.R
 
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-source(file.path(project_root, "visium_spatial", "R", "setup.R"))
+source(file.path(project_root, "part-a", "R", "setup.R"))
 
 tol <- 1e-10
 breast <- readRDS(file.path(paths$processed, "04_visium_programmes.rds"))

@@ -10,8 +10,8 @@ Spot-level quality control (QC) of a single invasive ductal carcinoma section fr
 ```{r}
 #| label: setup
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-source(file.path(project_root, "visium_spatial", "R", "setup.R"))
-source(file.path(project_root, "visium_spatial", "R", "report.R"))
+source(file.path(project_root, "part-a", "R", "setup.R"))
+source(file.path(project_root, "part-a", "R", "report.R"))
 
 metric_names <- c(counts = "UMI counts per spot",
                   features = "Detected genes per spot",

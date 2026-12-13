@@ -2,10 +2,10 @@
 # tables, with independent recomputation of the new comparisons.
 #
 # After rendering, from the project root:
-#   Rscript visium_spatial/validation/notebook06_regression.R
+#   Rscript part-a/validation/notebook06_regression.R
 
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-source(file.path(project_root, "visium_spatial", "R", "setup.R"))
+source(file.path(project_root, "part-a", "R", "setup.R"))
 
 tol <- 1e-10   # relative to max(1, |value|)
 tag <- "part-a-review-checkpoint"
@@ -172,7 +172,7 @@ record("isolated spots at the full-tissue radius recomputed (union; selective)",
 
 hall <- read_new("06_hallmark_hypoxia_comparison.csv")
 genes <- read_new("06_hallmark_hypoxia_genes.csv")
-gmt_file <- file.path(project_root, "visium_spatial", "resources", paste0("h.all.v", hall$msigdb_version, ".symbols.gmt"))
+gmt_file <- file.path(project_root, "part-a", "resources", paste0("h.all.v", hall$msigdb_version, ".symbols.gmt"))
 line <- strsplit(grep("^HALLMARK_HYPOXIA\t", readLines(gmt_file), value = TRUE), "\t")[[1]]
 panel <- read_new("04_panels.csv")
 record("Hallmark gene list, provenance and coverage consistent with the release file",

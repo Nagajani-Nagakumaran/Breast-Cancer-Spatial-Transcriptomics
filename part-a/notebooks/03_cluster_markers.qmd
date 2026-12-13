@@ -10,8 +10,8 @@ Cluster-enriched genes were identified for the 13 transcriptional clusters from 
 ```{r}
 #| label: setup
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-source(file.path(project_root, "visium_spatial", "R", "setup.R"))
-source(file.path(project_root, "visium_spatial", "R", "report.R"))
+source(file.path(project_root, "part-a", "R", "setup.R"))
+source(file.path(project_root, "part-a", "R", "report.R"))
 
 input <- file.path(paths$processed, "02_visium_clustered.rds")
 stopifnot(file.exists(input))
@@ -389,7 +389,7 @@ report_table(data.frame(
   align = c("l", "r"))
 ```
 
-The original analysis (`legacy/visium_v1/results/all_cluster_markers.csv`) is compared with the current markers after mapping cluster labels through the barcode-aligned contingency table from Notebook 02.
+The original analysis (`part-a/archive/visium_v1/results/all_cluster_markers.csv`) is compared with the current markers after mapping cluster labels through the barcode-aligned contingency table from Notebook 02.
 
 ```{r}
 #| label: appendix-baseline

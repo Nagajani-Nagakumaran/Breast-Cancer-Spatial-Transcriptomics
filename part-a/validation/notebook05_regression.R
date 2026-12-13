@@ -2,10 +2,10 @@
 # tables, with an independent recomputation of the neighbour-based statistics.
 #
 # After rendering, from the project root:
-#   Rscript visium_spatial/validation/notebook05_regression.R
+#   Rscript part-a/validation/notebook05_regression.R
 
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-source(file.path(project_root, "visium_spatial", "R", "setup.R"))
+source(file.path(project_root, "part-a", "R", "setup.R"))
 
 tol <- 1e-10   # relative to max(1, |value|)
 tag <- "part-a-review-checkpoint"

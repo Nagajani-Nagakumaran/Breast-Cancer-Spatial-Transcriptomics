@@ -3,7 +3,7 @@ project:
   execute-dir: project
   output-dir: reports
   render:
-    - visium_spatial/notebooks/*.qmd
+    - part-a/notebooks/*.qmd
 
 execute:
   cache: false

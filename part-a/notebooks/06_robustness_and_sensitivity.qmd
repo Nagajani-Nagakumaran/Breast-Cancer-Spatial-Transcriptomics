@@ -10,11 +10,11 @@ This notebook tests whether the main results of Notebooks 02–05 depend on clus
 ```{r}
 #| label: setup
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-source(file.path(project_root, "visium_spatial", "R", "setup.R"))
-source(file.path(project_root, "visium_spatial", "R", "report.R"))
+source(file.path(project_root, "part-a", "R", "setup.R"))
+source(file.path(project_root, "part-a", "R", "report.R"))
 
 hallmark_version <- "2025.1.Hs"
-hallmark_file <- file.path(project_root, "visium_spatial", "resources",
+hallmark_file <- file.path(project_root, "part-a", "resources",
                            paste0("h.all.v", hallmark_version, ".symbols.gmt"))
 inputs <- c(qc = file.path(paths$processed, "01_visium_qc.rds"),
             primary = file.path(paths$processed, "04_visium_programmes.rds"),

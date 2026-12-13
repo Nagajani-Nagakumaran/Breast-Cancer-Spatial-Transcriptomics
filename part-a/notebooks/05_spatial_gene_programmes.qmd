@@ -10,8 +10,8 @@ Global spatial autocorrelation (Moran's *I*) was measured for genes, molecular p
 ```{r}
 #| label: setup
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-source(file.path(project_root, "visium_spatial", "R", "setup.R"))
-source(file.path(project_root, "visium_spatial", "R", "report.R"))
+source(file.path(project_root, "part-a", "R", "setup.R"))
+source(file.path(project_root, "part-a", "R", "report.R"))
 stopifnot(requireNamespace("ape", quietly = TRUE))
 italic_list <- function(genes) paste0("*", genes, "*", collapse = ", ")
 
@@ -386,7 +386,7 @@ write_session("05_")
 
 ## Appendix: technical provenance {#appendix .unnumbered}
 
-The vectorised calculation was checked against `ape::Moran.I` at four ranks for each weighting, and the inverse-distance results were compared with the original analysis (`legacy/visium_v1/results/morans_i_results_compact.csv`).
+The vectorised calculation was checked against `ape::Moran.I` at four ranks for each weighting, and the inverse-distance results were compared with the original analysis (`part-a/archive/visium_v1/results/morans_i_results_compact.csv`).
 
 ```{r}
 #| label: appendix

@@ -2,7 +2,7 @@
 #
 # In each notebook:
 #   project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-#   source(file.path(project_root, "visium_spatial", "R", "setup.R"))
+#   source(file.path(project_root, "part-a", "R", "setup.R"))
 
 if (!exists("project_root")) stop("Define project_root before sourcing setup.R.")
 if (!requireNamespace("renv", quietly = TRUE)) source(file.path(project_root, "renv", "activate.R"))
@@ -22,11 +22,11 @@ future::plan(future::sequential)
 paths <- list(
   input = file.path(project_root, "data/raw/Visium_Human_Breast_Cancer"),
   processed = file.path(project_root, "data/processed/visium_v2"),
-  results = file.path(project_root, "results/spatial"),
-  validation = file.path(project_root, "results/spatial/validation"),
-  main = file.path(project_root, "figures/spatial/main"),
-  supplementary = file.path(project_root, "figures/spatial/supplementary"),
-  legacy = file.path(project_root, "legacy/visium_v1")
+  results = file.path(project_root, "part-a/results"),
+  validation = file.path(project_root, "part-a/results/validation"),
+  main = file.path(project_root, "part-a/figures/main"),
+  supplementary = file.path(project_root, "part-a/figures/supplementary"),
+  legacy = file.path(project_root, "part-a/archive/visium_v1")
 )
 for (p in paths[c("processed", "results", "validation", "main", "supplementary")]) {
   dir.create(p, recursive = TRUE, showWarnings = FALSE)
@@ -41,7 +41,7 @@ params <- list(
 )
 
 # Primary SCTransform estimator. Validated against the stored primary fit before and
-# after installing glmGamPoi (results/spatial/validation/sct_check_*): identical variable
+# after installing glmGamPoi (part-a/results/validation/sct_check_*): identical variable
 # genes, residuals, corrected counts and gene parameters. The glmGamPoi estimator is
 # used only for the sensitivity comparison in Notebook 06.
 sct_primary_args <- list(vst.flavor = "v1", method = "nb_offset",

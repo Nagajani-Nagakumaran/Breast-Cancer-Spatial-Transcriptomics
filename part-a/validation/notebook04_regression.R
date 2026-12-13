@@ -5,10 +5,10 @@
 #   md5 -q data/processed/visium_v2/04_visium_programmes.rds > /tmp/04_visium_programmes_checkpoint.md5
 #   cp data/processed/visium_v2/04_visium_programmes.rds /tmp/04_visium_programmes_checkpoint.rds
 # After rendering, from the project root:
-#   Rscript visium_spatial/validation/notebook04_regression.R
+#   Rscript part-a/validation/notebook04_regression.R
 
 project_root <- normalizePath(Sys.getenv("QUARTO_PROJECT_DIR", unset = getwd()), mustWork = TRUE)
-source(file.path(project_root, "visium_spatial", "R", "setup.R"))
+source(file.path(project_root, "part-a", "R", "setup.R"))
 
 tol <- 1e-10
 tag <- "part-a-review-checkpoint"
