@@ -4,7 +4,7 @@
 
 Analysis of transcriptional heterogeneity in human breast tissue, from spatial organisation in a breast tumour to fibroblast expression and cross-cohort representation learning in single-cell RNA sequencing data.
 
-**[Part A — Rendered research reports](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/)**
+**[Rendered research website — Parts A and B](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/)** · [Part A](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/#part-a) · [Part B](https://nagajani-nagakumaran.github.io/Breast-Cancer-Spatial-Transcriptomics/#part-b)
 
 **[Part B — Research project](https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/tree/main/part-b)** · [Scientific findings](https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/blob/main/part-b/report/README.md) · [Biological notebook](https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/blob/main/part-b/notebooks/01_biological_results.ipynb) · [Computational notebook](https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/blob/main/part-b/notebooks/02_representation_learning.ipynb)
 

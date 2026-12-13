@@ -24,20 +24,22 @@ EXPECTED = [f"visium_spatial/notebooks/{name}.html" for name in (
     "04_tme_characterisation", "05_spatial_gene_programmes", "06_robustness_and_sensitivity")]
 
 
+PORTFOLIO_FILES = ['part-b/01_biological_results.html', 'part-b/02_representation_learning.html', 'portfolio-assets/spatial_clusters.png', 'portfolio-assets/spatial_programmes.png', 'portfolio-assets/signature_prediction.png', 'portfolio-assets/signature_exclusion.png']
+
 def main(root: Path) -> int:
     root = root.resolve()
     problems = []
     for p in root.rglob("*"):
         if p.is_symlink():
             problems.append(f"symlink should not be published: {p.relative_to(root)}")
-    for rel in ["index.html", ".nojekyll", "styles/report.css", *EXPECTED]:
+    for rel in ["index.html", ".nojekyll", "styles/report.css", *EXPECTED, *PORTFOLIO_FILES]:
         if not (root / rel).is_file():
             problems.append(f"missing required file: {rel}")
 
     files = [p for p in root.rglob("*") if p.is_file() and ".git" not in p.parts]
     for p in files:
         rel = p.relative_to(root)
-        allowed = (rel.as_posix() in {"index.html", ".nojekyll", "styles/report.css", *EXPECTED}
+        allowed = (rel.as_posix() in {"index.html", ".nojekyll", "styles/report.css", *EXPECTED, *PORTFOLIO_FILES}
                    or any(rel.as_posix().startswith(report[:-5] + "_files/") for report in EXPECTED))
         if not allowed:
             problems.append(f"unexpected site file: {rel}")

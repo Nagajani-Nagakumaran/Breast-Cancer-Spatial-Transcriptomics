@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Donor-level transcriptomics | Part B</title><style>*{box-sizing:border-box} body{margin:0;background:#fafbfc;color:#202a34;font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif} main{max-width:1080px;margin:auto;padding:38px 24px 50px} h1,h2,h3{line-height:1.22;letter-spacing:-.025em} h1{font-size:clamp(1.8rem,4vw,2.6rem);margin:.35em 0} h2{font-size:1.55rem;margin-top:1.7em} h3{font-size:1.14rem} p{margin:.65em 0} a{color:#176078;text-underline-offset:3px} a:hover{color:#0a3d4d} .meta,.eyebrow{font-size:.83rem;color:#536575;letter-spacing:.04em} .eyebrow{text-transform:uppercase;font-weight:700} .nav{display:flex;flex-wrap:wrap;gap:12px 24px;border-bottom:1px solid #d5dce1;padding-bottom:16px;font-size:.9rem} .cards,.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px} .card,figure{background:#fff;border:1px solid #dce2e6;border-radius:10px;padding:18px;margin:0} .stat{font-size:1.55rem;letter-spacing:-.035em;font-weight:650;color:#244b5b} .statlabel{font-size:.82rem;color:#526471} .stats{display:flex;gap:28px;flex-wrap:wrap;margin:10px 0} .linkline{font-size:.9rem} .tablewrap{overflow-x:auto;margin:1em 0} table{width:100%;border-collapse:collapse;font-size:.9rem;text-align:left;background:#fff} th,td{padding:.5rem .65rem;border-bottom:1px solid #dce2e6;text-align:left;vertical-align:top} thead th{border-top:2px solid #526471;border-bottom:1px solid #526471;background:#f1f5f7} figure img,.output img{display:block;width:100%;height:auto;margin:auto} figcaption{font-size:.82rem;color:#536575;margin-top:9px} footer{border-top:1px solid #d5dce1;margin-top:2.5rem;padding-top:1rem;font-size:.85rem;color:#536575} pre{background:#f1f4f6;border:1px solid #dce2e6;padding:12px;overflow:auto;font-size:.81rem;line-height:1.5} code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace} details{margin:.7rem 0;color:#38576b} summary{cursor:pointer;font-size:.85rem;font-weight:600} .output{margin:1em 0;overflow:auto} .output img{max-width:900px} .notebook{max-width:1000px} .note{font-size:.9rem;color:#536575} @media(max-width:660px){main{padding:22px 15px}.cards,.figures{grid-template-columns:1fr} .card,figure{padding:12px}th,td{padding:.42rem}}</style></head><body><main class="notebook"><nav class="nav"><a href="../index.html#part-b">← Research overview</a><a href="https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/blob/main/part-b/notebooks/01_biological_results.ipynb">Jupyter notebook</a><a href="https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/tree/main/part-b/scripts">Analysis code</a></nav><p class="eyebrow">Part B · Nagajani Nagakumaran</p>
+<h1>Aim 1 | Donor-level transcriptomics</h1>
+<p>BRCA1-associated breast fibroblast expression in Reed and Nee. Aggregate results from the original edgeR analysis (scripts 01–05).</p>
+
+<details><summary>View notebook code</summary><pre><code>from pathlib import Path
+import json
+import numpy as np
+import pandas as pd
+from IPython.display import display, Image
+
+# Find the public results relative to the notebook or repository root.
+root = next((p for p in [Path.cwd(), *Path.cwd().parents]
+             if (p / &#x27;part-b/report/tables&#x27;).is_dir()), None)
+if root is None:
+    raise FileNotFoundError(&#x27;Open the notebook from the repository or notebooks directory.&#x27;)
+report = root / &#x27;part-b/report&#x27;
+def table(name):
+    return pd.read_csv(report / &#x27;tables&#x27; / name, sep=&#x27;\t&#x27;)
+def figure(name):
+    display(Image(filename=str(report / &#x27;figures&#x27; / name)))</code></pre></details>
+<h2>Primary differential expression</h2>
+<p>Reed: 11 BRCA1 carriers, 21 genotype-unknown comparators; 101,885 fibroblasts. Nee: 9 carriers, 10 confirmed noncarriers; 55,153 fibroblasts. Donor pseudobulk, age-adjusted edgeR quasi-likelihood, TMM and BH correction; prespecified signature criteria.</p>
+
+<details><summary>View notebook code</summary><pre><code>de = table(&#x27;DE_all_tested.tsv&#x27;)
+assert len(de) == 14953
+assert de[&#x27;FDR&#x27;].between(0, 1).all()
+print(&#x27;Tested genes:&#x27;, len(de))
+print(&#x27;Minimum FDR:&#x27;, round(de.FDR.min(), 6))
+print(&#x27;FDR &lt; 0.10:&#x27;, int((de.FDR &lt; .10).sum()))
+print(&#x27;FDR &lt; 0.05:&#x27;, int((de.FDR &lt; .05).sum()))
+display(de.nsmallest(10, &#x27;PValue&#x27;)[[&#x27;hgnc_symbol&#x27;,&#x27;logFC&#x27;,&#x27;PValue&#x27;,&#x27;FDR&#x27;]].round(6))</code></pre></details>
+<pre class="output">Tested genes: 14953
+Minimum FDR: 0.281715
+FDR &lt; 0.10: 0
+FDR &lt; 0.05: 0
+</pre>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>hgnc_symbol</th>
+<th>logFC</th>
+<th>PValue</th>
+<th>FDR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>SLC22A3</td>
+<td>1.073446</td>
+<td>0.000019</td>
+<td>0.281715</td>
+</tr>
+<tr>
+<th>1</th>
+<td>PLK3</td>
+<td>0.631078</td>
+<td>0.000051</td>
+<td>0.338549</td>
+</tr>
+<tr>
+<th>2</th>
+<td>BTBD19</td>
+<td>0.885124</td>
+<td>0.000070</td>
+<td>0.338549</td>
+</tr>
+<tr>
+<th>3</th>
+<td>TMEM204</td>
+<td>-1.184624</td>
+<td>0.000101</td>
+<td>0.338549</td>
+</tr>
+<tr>
+<th>4</th>
+<td>FRMD1</td>
+<td>1.603952</td>
+<td>0.000129</td>
+<td>0.338549</td>
+</tr>
+<tr>
+<th>5</th>
+<td>MAPK8IP1</td>
+<td>0.647996</td>
+<td>0.000154</td>
+<td>0.338549</td>
+</tr>
+<tr>
+<th>6</th>
+<td>LINC02076</td>
+<td>1.650717</td>
+<td>0.000158</td>
+<td>0.338549</td>
+</tr>
+<tr>
+<th>7</th>
+<td>REC8</td>
+<td>0.953447</td>
+<td>0.000259</td>
+<td>0.437032</td>
+</tr>
+<tr>
+<th>8</th>
+<td>TAMALIN</td>
+<td>0.467961</td>
+<td>0.000313</td>
+<td>0.437032</td>
+</tr>
+<tr>
+<th>9</th>
+<td>GPSM1</td>
+<td>0.550208</td>
+<td>0.000315</td>
+<td>0.437032</td>
+</tr>
+</tbody>
+</table></div>
+<p>The primary contrast did not meet the prespecified discovery threshold (FDR &lt; 0.10). The external pre-CAF score was evaluated as a separate biological question and retained as the fixed target for Aim 2.</p>
+
+<h2>External pre-CAF score</h2>
+<p>Top-50 and top-100 lists reconstructed from Nee Supplementary Table 6 by positive log2 fold change; exact author ranking unverified. Donor scores: TMM logCPM, gene-wise z-scores, one-sided Welch test and Hedges' g.</p>
+
+<details><summary>View notebook code</summary><pre><code>scores = table(&#x27;precaf_tests.tsv&#x27;)
+display(scores[[&#x27;signature_size&#x27;,&#x27;scorable&#x27;,&#x27;difference&#x27;,&#x27;p_greater&#x27;,&#x27;g&#x27;,&#x27;g_lo&#x27;,&#x27;g_hi&#x27;,&#x27;outcome&#x27;]].round(4))</code></pre></details>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>signature_size</th>
+<th>scorable</th>
+<th>difference</th>
+<th>p_greater</th>
+<th>g</th>
+<th>g_lo</th>
+<th>g_hi</th>
+<th>outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>50</td>
+<td>50</td>
+<td>0.0503</td>
+<td>0.4238</td>
+<td>0.0817</td>
+<td>-0.6297</td>
+<td>0.7931</td>
+<td>inconclusive</td>
+</tr>
+<tr>
+<th>1</th>
+<td>100</td>
+<td>100</td>
+<td>0.0826</td>
+<td>0.3833</td>
+<td>0.1257</td>
+<td>-0.5861</td>
+<td>0.8375</td>
+<td>inconclusive</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Sensitivity and subtype composition</h2>
+<p>Alternative Reed eligibility and adjustment models; donor-level subtype proportions. Nee composition is descriptive.</p>
+
+<details><summary>View notebook code</summary><pre><code>secondary = table(&#x27;secondary_DE_summary.tsv&#x27;)
+display(secondary[[&#x27;analysis&#x27;,&#x27;carriers&#x27;,&#x27;comparators&#x27;,&#x27;genes_tested&#x27;,&#x27;FDR_10&#x27;,&#x27;min_FDR&#x27;]].round(4))
+composition = table(&#x27;composition_summary.tsv&#x27;)
+display(composition[[&#x27;study&#x27;,&#x27;subtype&#x27;,&#x27;n_BRCA1&#x27;,&#x27;n_control&#x27;,&#x27;mean_prop_BRCA1&#x27;,&#x27;mean_prop_control&#x27;,&#x27;BH&#x27;]].round(4))</code></pre></details>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>analysis</th>
+<th>carriers</th>
+<th>comparators</th>
+<th>genes_tested</th>
+<th>FDR_10</th>
+<th>min_FDR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>S_R1_stroma</td>
+<td>10</td>
+<td>19</td>
+<td>14670</td>
+<td>0</td>
+<td>0.3452</td>
+</tr>
+<tr>
+<th>1</th>
+<td>S_R2_fraction</td>
+<td>11</td>
+<td>21</td>
+<td>14953</td>
+<td>0</td>
+<td>0.1891</td>
+</tr>
+<tr>
+<th>2</th>
+<td>S_R3_no_age</td>
+<td>11</td>
+<td>21</td>
+<td>14953</td>
+<td>0</td>
+<td>0.3900</td>
+</tr>
+<tr>
+<th>3</th>
+<td>S_R3_parity</td>
+<td>11</td>
+<td>18</td>
+<td>14680</td>
+<td>0</td>
+<td>0.6201</td>
+</tr>
+<tr>
+<th>4</th>
+<td>S_R5_contralateral</td>
+<td>16</td>
+<td>21</td>
+<td>14751</td>
+<td>0</td>
+<td>0.2678</td>
+</tr>
+<tr>
+<th>5</th>
+<td>BRCA1_vs_BRCA2</td>
+<td>11</td>
+<td>10</td>
+<td>14754</td>
+<td>0</td>
+<td>0.9662</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>study</th>
+<th>subtype</th>
+<th>n_BRCA1</th>
+<th>n_control</th>
+<th>mean_prop_BRCA1</th>
+<th>mean_prop_control</th>
+<th>BH</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>Reed</td>
+<td>FB1</td>
+<td>11</td>
+<td>21</td>
+<td>0.4776</td>
+<td>0.4743</td>
+<td>0.8826</td>
+</tr>
+<tr>
+<th>1</th>
+<td>Reed</td>
+<td>FB2</td>
+<td>11</td>
+<td>21</td>
+<td>0.3865</td>
+<td>0.4236</td>
+<td>0.8810</td>
+</tr>
+<tr>
+<th>2</th>
+<td>Reed</td>
+<td>FB3</td>
+<td>11</td>
+<td>21</td>
+<td>0.0529</td>
+<td>0.0584</td>
+<td>0.8810</td>
+</tr>
+<tr>
+<th>3</th>
+<td>Reed</td>
+<td>FB4</td>
+<td>11</td>
+<td>21</td>
+<td>0.0830</td>
+<td>0.0437</td>
+<td>0.8810</td>
+</tr>
+<tr>
+<th>4</th>
+<td>Nee</td>
+<td>Fibroblasts_CLMP</td>
+<td>3</td>
+<td>6</td>
+<td>0.0000</td>
+<td>0.0531</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>5</th>
+<td>Nee</td>
+<td>Fibroblasts_COL1A1</td>
+<td>3</td>
+<td>6</td>
+<td>0.0000</td>
+<td>0.1712</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>6</th>
+<td>Nee</td>
+<td>Fibroblasts_DCN</td>
+<td>3</td>
+<td>6</td>
+<td>0.0927</td>
+<td>0.0000</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>7</th>
+<td>Nee</td>
+<td>Fibroblasts_IL6</td>
+<td>3</td>
+<td>6</td>
+<td>0.0000</td>
+<td>0.0655</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>8</th>
+<td>Nee</td>
+<td>Fibroblasts_MMP12</td>
+<td>3</td>
+<td>6</td>
+<td>0.0000</td>
+<td>0.0622</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>9</th>
+<td>Nee</td>
+<td>Fibroblasts_MMP3</td>
+<td>3</td>
+<td>6</td>
+<td>0.7820</td>
+<td>0.6479</td>
+<td>NaN</td>
+</tr>
+<tr>
+<th>10</th>
+<td>Nee</td>
+<td>Fibroblasts_PDGFRA</td>
+<td>3</td>
+<td>6</td>
+<td>0.1253</td>
+<td>0.0000</td>
+<td>NaN</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Interpretation</h2>
+<p>The donor-level analysis defines the evidence available for BRCA1-associated mean fibroblast expression. Alternative eligibility and adjustment models examined sensitivity to cohort definition. Small donor numbers, surgical confounding and potential dilution of subpopulation effects motivate further matched-cohort work; the external score provides a defined target for the computational investigation.</p>
+<p><a href="https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/blob/main/part-b/report/README.md">Research results</a> · <a href="https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/blob/main/part-b/PROTOCOL.md">Protocol</a></p>
+
+<footer>Executed aggregate-results notebook · <a href="../index.html#part-b">Research overview</a> · <a href="https://github.com/Nagajani-Nagakumaran/Breast-Cancer-Spatial-Transcriptomics/blob/main/part-b/notebooks/01_biological_results.ipynb">Notebook source</a></footer></main></body></html>
