@@ -148,6 +148,6 @@ Gene sets: MSigDB Hallmark collection, release 2025.1.Hs, © Broad Institute, In
 
 ## Part B — BRCA1-associated breast fibroblast states
 
-A donor-level biological investigation and cross-cohort comparison of PCA, scVI and inVAE, including SHAP interpretability, sensitivity analyses and an independent scientific audit.
+Independent computational biology project spanning 157,038 fibroblasts from 51 donors. Donor-level transcriptomics, cross-cohort PCA/scVI/inVAE evaluation, feature-exclusion experiments and gene-level analytical SHAP.
 
-[Explore Part B](part-b/README.md) | [Scientific report](part-b/report/README.md)
+[Project overview](part-b/README.md) · [Results](part-b/report/README.md) · [Biological notebook](part-b/notebooks/01_biological_results.ipynb) · [Computational notebook](part-b/notebooks/02_representation_learning.ipynb)
