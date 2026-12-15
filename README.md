@@ -3,124 +3,117 @@
 
 **Nagajani Nagakumaran** | Independent Computational Biology Research
 
-Investigating transcriptional heterogeneity in human breast tissue through spatial transcriptomics, donor-level statistical analysis and deep generative representation learning.
+Investigating transcriptional heterogeneity in human breast tissue through spatial transcriptomics, statistical genomics and deep generative representation learning.
 
-This project comprises two complementary studies examining spatial organisation within the breast tumour microenvironment and BRCA1-associated transcriptional variation across independent single-cell cohorts.
-
----
-
-## Part A — Spatial Transcriptomics of the Breast Tumour Microenvironment
-
-### Research objective
-
-Characterise spatial transcriptional heterogeneity within an invasive ductal carcinoma section, identify molecular programmes associated with distinct tissue regions and evaluate the robustness of their spatial organisation.
-
-### Dataset
-
-The [10x Genomics Visium breast cancer dataset](https://www.10xgenomics.com/datasets/human-breast-cancer-visium-fresh-frozen-whole-transcriptome-1-standard) comprises 4,898 tissue spots and 36,601 gene features from a fresh-frozen invasive ductal carcinoma (ER-positive, PR-negative, HercepTest 2+, grade III).
-
-### Methodology
-
-- Spatial quality control using median absolute deviation-based thresholds.
-- SCTransform normalisation, principal component analysis and Louvain clustering.
-- Differential expression and cluster-specific marker analysis.
-- Molecular programme scoring to investigate tumour microenvironment-associated expression.
-- Spatial autocorrelation using Moran's I under alternative spatial weighting schemes.
-- Sensitivity analysis across quality-control thresholds, normalisation methods and clustering configurations.
-
-### Key findings
-
-- **Transcriptional heterogeneity:** Identified 13 transcriptional clusters and five enriched molecular programmes associated with myeloid expression, fibroblasts and extracellular matrix, matrix remodelling, hypoxia and secretory activity.
-- **Spatial organisation:** All 1,000 screened genes exhibited significant positive spatial autocorrelation under both weighting schemes, with strong agreement in gene rankings (Spearman ρ = 0.982).
-- **Clustering robustness:** Alternative quality-control filters produced closely aligned cluster partitions, with adjusted Rand indices of 0.932–0.939.
-- **Technical sensitivity:** Identified sequencing-depth-dependent differences between raw and SCT-corrected gene detection, informing marker selection and interpretation.
-
-### Representative results
-
-| Spatial transcriptional clusters | Molecular programme scores |
-|---|---|
-| ![Spatial clusters and UMAP](figures/spatial/main/figure_02_spatial_clusters.png) | ![Spatial molecular programme scores](figures/spatial/main/figure_04_spatial_programmes.png) |
-| **Spatial gene-expression patterns** | **Clustering robustness** |
-| ![Spatial gene expression and autocorrelation](figures/spatial/main/figure_05_spatial_genes.png) | ![Clustering sensitivity](figures/spatial/main/figure_06_clustering_robustness.png) |
-
-### Scientific interpretation
-
-The analysis identifies spatially organised transcriptional programmes within a single tumour section. As Visium spots contain mixtures of cells, the findings characterise regional gene-expression patterns rather than directly assigning individual cell identities.
-
-**Technical stack:** R, Seurat, sctransform, glmGamPoi, ape, Quarto, renv and Git.
-
-[Analysis notebooks](visium_spatial/notebooks/) · [Reproducibility documentation](REPRODUCIBILITY.md)
+This research examines the spatial organisation of the breast tumour microenvironment and BRCA1-associated fibroblast transcriptional variation, with an emphasis on biological interpretation, model generalisability and the influence of technical variation.
 
 ---
 
-## Part B — Single-Cell Transcriptomics and Representation Learning of BRCA1-Associated Breast Fibroblasts
+## Part A | Spatial Transcriptomics of the Breast Tumour Microenvironment
 
-### Research objective
+Characterising spatial gene-expression patterns and molecular programmes within an invasive ductal carcinoma section using 10x Visium spatial transcriptomics.
 
-Investigate BRCA1-associated fibroblast transcriptional variation and evaluate how linear and deep generative representations preserve expression-related information, generalise across cohorts and retain study-associated variation.
+| Tissue spots | Gene features | Transcriptional clusters |
+| :---: | :---: | :---: |
+| **4,898** | **36,601** | **13** |
 
-### Dataset
+![Spatial transcriptional clusters and UMAP](figures/spatial/main/figure_02_spatial_clusters.png)
 
-Single-cell RNA sequencing data from two independent studies within the integrated Human Breast Cell Atlas (iHBCA), comprising 157,038 fibroblasts from 51 eligible donors.
+*Spatial organisation of transcriptional clusters within the tumour section and their corresponding low-dimensional representation.*
+
+### Spatial transcriptional heterogeneity
+
+Spatial quality control, SCTransform normalisation, principal component analysis and Louvain clustering were applied to characterise transcriptionally distinct tissue regions. Cluster-specific marker analysis and molecular programme scoring were subsequently used to investigate biological heterogeneity within the tumour microenvironment.
+
+![Spatial molecular programme scores](figures/spatial/main/figure_04_spatial_programmes.png)
+
+Five enriched molecular programmes were identified, encompassing myeloid-associated expression, fibroblast and extracellular matrix activity, matrix remodelling, hypoxia and secretory-associated expression.
+
+### Spatial organisation and analytical robustness
+
+Spatial autocorrelation was quantified using Moran's I under neighbourhood-based and inverse-distance-squared weighting schemes. Sensitivity analyses examined the influence of quality-control thresholds, normalisation, marker detection and clustering configurations.
+
+| Spatial gene-expression patterns | Clustering robustness |
+| :---: | :---: |
+| ![Spatial autocorrelation](figures/spatial/main/figure_05_spatial_genes.png) | ![Clustering robustness](figures/spatial/main/figure_06_clustering_robustness.png) |
+
+**Key findings**
+
+- All 1,000 screened genes exhibited significant positive spatial autocorrelation under both weighting schemes (BH-adjusted p < 0.05).
+- Spatial gene rankings demonstrated strong agreement between weighting schemes (Spearman ρ = 0.982).
+- Alternative quality-control filters produced closely aligned cluster partitions, with adjusted Rand indices of 0.932–0.939.
+- Sequencing-depth-dependent differences between raw and SCT-corrected gene detection informed cluster-specific marker interpretation.
+
+The findings characterise spatially organised transcriptional programmes rather than individual cell identities, reflecting the multicellular composition of Visium spots and the limitations of analysing a single tumour section.
+
+**Methods and technologies:** R · Seurat · SCTransform · PCA · Louvain clustering · Differential expression · Molecular programme scoring · Moran's I · Quarto
+
+**Dataset:** [10x Genomics — Human Breast Cancer Visium](https://www.10xgenomics.com/datasets/human-breast-cancer-visium-fresh-frozen-whole-transcriptome-1-standard)
+
+---
+
+## Part B | BRCA1-Associated Fibroblast States and Deep Generative Representation Learning
+
+Investigating fibroblast transcriptional variation associated with BRCA1-mediated cancer predisposition and evaluating how linear and deep generative models preserve expression-related information across independent single-cell cohorts.
+
+| Fibroblasts | Donors | Independent cohorts | Cells for representation learning |
+| :---: | :---: | :---: | :---: |
+| **157,038** | **51** | **2** | **24,928** |
+
+### Aim 1 — Donor-Level Statistical Genomics
+
+Age-adjusted pseudobulk differential expression was performed using edgeR, TMM normalisation and negative binomial quasi-likelihood testing to investigate BRCA1-associated transcriptional variation.
 
 | Cohort | BRCA1 carriers | Comparators | Fibroblasts |
 |---|---:|---:|---:|
 | Reed et al. (2024) | 11 | 21 | 101,885 |
 | Nee et al. (2023) | 9 | 10 | 55,153 |
-| **Total** | **20** | **31** | **157,038** |
 
-Representation learning was performed on 24,928 sampled cells, with a maximum of 500 cells per donor.
+Across 14,953 evaluated genes, none met the prespecified discovery threshold (FDR < 0.10). Rather than deriving a signature from statistically unsupported associations, an externally reconstructed pre-cancer-associated fibroblast (pre-CAF) expression score was used as a fixed target for the computational investigation.
 
-### Methodology
+### Aim 2 — Representation Learning and Cross-Cohort Generalisation
 
-**Aim 1 — Donor-level transcriptomic analysis**
+Principal component analysis (PCA), single-cell variational inference (scVI) and invariant variational autoencoders (inVAE/FinVAE) were benchmarked to investigate expression-score predictability, cross-cohort transfer and the retention of study-associated information.
 
-- Age-adjusted pseudobulk differential expression using edgeR.
-- TMM normalisation and negative binomial quasi-likelihood testing.
-- Evaluation of an externally reconstructed pre-cancer-associated fibroblast (pre-CAF) expression signature.
-- Donor-level fibroblast subtype and sensitivity analyses.
+Evaluation incorporated repeated donor-held-out validation, external cohort transfer, signature-gene exclusion and comparison against a quality-control baseline.
 
-**Aim 2 — Representation learning and cross-cohort generalisation**
+![Expression-score predictability across representations](part-b/report/figures/signature_preservation.png)
 
-- Benchmarking PCA, scVI and inVAE (FinVAE).
-- Repeated donor-held-out cross-validation and external cohort evaluation.
-- Expression-score prediction and exploratory genotype classification.
-- Signature-gene exclusion and comparison against a quality-control baseline.
-- Assessment of residual study-associated information in latent representations.
-- Analytical SHAP attribution and gene-space interpretation.
+*Comparison of linear and deep generative representations for expression-score prediction under donor-held-out validation.*
 
-### Key findings
+**Expression-score preservation**
 
-- **Donor-level differential expression:** Evaluated 14,953 genes using age-adjusted pseudobulk analysis. No gene met the prespecified discovery threshold (FDR < 0.10), motivating the use of an external pre-CAF expression score for subsequent computational analysis.
-- **Representation learning:** PCA achieved the highest internal expression-score predictability, with a mean donor-balanced R² of 0.699 compared with 0.217 for the quality-control baseline.
-- **Signature-gene exclusion:** Following exclusion of all 100 reference genes, PCA and full inVAE retained R² values of 0.667 and 0.630, respectively.
-- **Cross-cohort transfer:** Full inVAE achieved R² = 0.439 in the Reed-to-Nee missing-fraction inference experiment. Joint unlabelled fitting reduced expression-score predictability across representations.
-- **Latent invariance:** Study identity remained detectable in the covariate-conditioned invariant inVAE representation (balanced accuracy = 0.944), highlighting limitations in separating biological and study-associated variation.
-- **Model interpretation:** HSPA1A, HSPA1B and JUN ranked among the top 20 PCA classifier features across all 15 validation folds, identifying a recurring stress-associated transcriptional pattern for further investigation.
+- PCA achieved a mean donor-balanced R² of 0.699, compared with 0.217 for the quality-control baseline.
+- PCA, scVI and the full and invariant inVAE representations exceeded the baseline across all 15 matched validation folds.
+- Following exclusion of all 100 reference signature genes, PCA and full inVAE retained R² values of 0.667 and 0.630, respectively.
 
-### Representative results
+| Signature-gene exclusion | Study information and expression-score predictability |
+| :---: | :---: |
+| ![Signature-gene exclusion](part-b/report/figures/signature_exclusion.png) | ![Study-associated information](part-b/report/figures/study_tradeoff.png) |
 
-| Expression-score predictability | Signature-gene exclusion |
-|---|---|
-| ![Representation learning results](part-b/report/figures/signature_preservation.png) | ![Signature-gene exclusion](part-b/report/figures/signature_exclusion.png) |
-| **Genotype discrimination** | **Study-associated information** |
-| ![Genotype classification](part-b/report/figures/genotype_discrimination.png) | ![Study predictability](part-b/report/figures/study_tradeoff.png) |
+**Cross-cohort generalisation and latent invariance**
 
-**Gene-space SHAP attribution**
+Full inVAE achieved an R² of 0.439 in the Reed-to-Nee missing-fraction transfer experiment. Joint unlabelled fitting reduced expression-score predictability across representations.
 
-![Analytical SHAP summary](part-b/report/figures/shap_summary.png)
+Study identity remained detectable within the covariate-conditioned invariant inVAE representation, with a balanced accuracy of 0.944. This demonstrates that a latent space intended to be invariant does not necessarily eliminate study-associated information.
 
-### Scientific interpretation
+### Genotype Discrimination and Model Interpretation
 
-Expression-score predictability, genotype discrimination and study-associated variation were evaluated as distinct computational outcomes.
+Exploratory genotype classification was evaluated separately from expression-score prediction. Analytical SHAP attribution was used to examine model behaviour and identify recurring gene-level contributions across donor-held-out validation folds.
 
-Although the representations retained expression-related information beyond direct inclusion of the reference signature genes, this does not establish BRCA1-specific biological signals. Limited donor numbers, surgical confounding and residual study information constrain biological interpretation.
+![Genotype discrimination](part-b/report/figures/genotype_discrimination.png)
 
-The findings highlight the importance of donor-aware validation, external cohort evaluation and confounding assessment when developing machine learning methods for single-cell genomics.
+![Gene-space SHAP attribution](part-b/report/figures/shap_summary.png)
 
-**Technical stack:** Python, R, AnnData, NumPy, pandas, SciPy, scikit-learn, edgeR, scVI, PyTorch, inVAE and Git.
+HSPA1A, HSPA1B and JUN consistently ranked among the top 20 PCA SHAP features across all 15 validation folds, identifying a recurring stress-associated transcriptional pattern for further investigation.
 
-[Research results](part-b/report/README.md) · [Analysis notebooks](part-b/notebooks/) · [Project documentation](part-b/README.md)
+The results distinguish expression-related information from genotype discrimination and study-associated variation. Limited donor numbers, surgical confounding and residual domain information constrain the attribution of these patterns specifically to BRCA1 status.
+
+**Methods and technologies:** Python · R · AnnData · edgeR · PyTorch · scikit-learn · PCA · scVI · inVAE · Pseudobulk differential expression · Donor-held-out validation · Analytical SHAP
+
+**Dataset:** [Integrated Human Breast Cell Atlas](https://data.humancellatlas.org/hca-bio-networks/breast/atlases/breast-v1-0/source-datasets)
+
+**[Full research findings](part-b/report/README.md)**
 
 ---
 
@@ -131,8 +124,6 @@ The findings highlight the importance of donor-aware validation, external cohort
 - Reed AD, et al. A single-cell atlas enables mapping of homeostatic cellular shifts in the adult human breast. *Nature Genetics* (2024). [DOI](https://doi.org/10.1038/s41588-024-01688-9)
 - Nee K, et al. Preneoplastic stromal cells promote BRCA1-mediated breast tumorigenesis. *Nature Genetics* (2023). [DOI](https://doi.org/10.1038/s41588-023-01298-x)
 
-## Data Availability
-
-This project uses publicly available transcriptomic datasets. Raw datasets and donor-level outputs are not tracked in the repository.
+---
 
 Gene sets: MSigDB Hallmark collection, release 2025.1.Hs, © Broad Institute, Inc., Massachusetts Institute of Technology and Regents of the University of California, CC BY 4.0.
